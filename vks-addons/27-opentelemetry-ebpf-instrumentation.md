@@ -258,7 +258,7 @@ OBI 는 받는 쪽을 깔지 않는다. 26절 [4.2](26-opentelemetry-operator.md
 
 아래 4.2 는 레퍼런스 문서 예시를 따라 Collector 주소를 `otel-collector.monitoring.svc` 로 적었다. 26절 예시(`otel-collectors` 네임스페이스의 `simplest`)를 그대로 썼다면 `kubectl -n otel-collectors get svc` 로 실제 Service 이름을 보고 바꾼다. [추론] 오퍼레이터는 보통 `<이름>-collector` 꼴의 Service 를 만든다. 확인하지 않은 이름이니 꼭 조회해서 쓴다.
 
-[근거] OBI 기본 제외 규칙은 `monitoring` 네임스페이스와 otelcol 실행 파일을 계측에서 뺀다(2.6). VKS `otel-operator` 차트 `0.122.0+vmware.1-vks.1` 이 쓰는 Collector 이미지(`containers/opentelemetry-operator/otelcol-k8s:v0.158.0_vmware.1`)의 설정은 `Entrypoint ['/otelcol-k8s']` 이고, 레이어에 든 실행 파일도 `otelcol-k8s` 하나다(레지스트리에서 매니페스트·설정 blob·레이어 목록 확인). 이 경로는 1번 규칙(`*otelcol` 로 끝남)에는 **안 걸리고**, 4번 규칙 `*otelcol*` 에 걸린다. OBI 는 `exe_path_glob` 을 `github.com/gobwas/glob` 의 `glob.MustCompile(pattern)` 로 구분자 없이 컴파일하므로 `*` 가 `/` 까지 맞는다(`pkg/appolly/services/attr_glob.go`). 4번이 5번 `include-all-kubernetes-applications` 보다 앞이고 `first_match_wins` 라 네임스페이스와 상관없이 VKS Collector 는 계측에서 빠진다. 클러스터 실측은 하지 않았다.
+[근거] OBI 기본 제외 규칙은 `monitoring` 네임스페이스와 otelcol 실행 파일을 계측에서 뺀다(2.6). VKS `otel-operator` 차트 `0.122.0+vmware.1-vks.1` 이 쓰는 Collector 이미지(`containers/opentelemetry-operator/otelcol-k8s:v0.158.0_vmware.1`)의 설정은 `Entrypoint ['/otelcol-k8s']` 이고, 레이어에 든 실행 파일도 `otelcol-k8s` 하나다(레지스트리에서 매니페스트·설정 blob·레이어 목록 확인). 이 경로는 1번 규칙(`*otelcol` 로 끝남)에는 **안 걸리고**, 4번 규칙 `*otelcol*` 에 걸린다. OBI 는 `exe_path_glob` 을 `github.com/gobwas/glob` 으로 구분자 인자 없이 컴파일하므로(YAML 설정은 `GlobAttr.UnmarshalYAML` 의 `glob.Compile`, 코드 경로는 `glob.MustCompile(pattern)`) `*` 가 `/` 까지 맞는다(`pkg/appolly/services/attr_glob.go`). 4번이 5번 `include-all-kubernetes-applications` 보다 앞이고 `first_match_wins` 라 네임스페이스와 상관없이 VKS Collector 는 계측에서 빠진다. 클러스터 실측은 하지 않았다.
 
 ### 4.2 AddonConfig: 내보낼 곳을 Collector Service 로 (Supervisor)
 
