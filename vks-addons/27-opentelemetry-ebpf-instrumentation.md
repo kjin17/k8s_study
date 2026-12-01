@@ -155,8 +155,11 @@ tracer_provider:
 
 [추론] 그래서:
 - 표지 없는 v2 키는 v1 로더가 모르는 키라 **조용히 버려지고**, 트레이스는 v1 기본값대로 노드 IP 4317 로 간다. 사용자는 Collector 주소를 바꿨다고 믿지만 아무것도 바뀌지 않는다.
-- 표지가 있는 v2 설정에 오타가 있으면 `KnownFields(true)` 에 걸려 설정 읽기가 실패한다. 에이전트가 뜨지 못하고 DaemonSet Pod 가 재시작을 되풀이할 것이다. 실측은 하지 않았다.
 - 표지가 `"2.0"` 이 아니면 차트가 렌더링 단계에서 `fail` 한다(`unsupported config.data.extensions.obi.version`). `file_format` 만 있고 표지가 없어도 `fail` 한다.
+
+[근거] 표지가 `"2.0"` 인 설정에 오타가 있으면 설정 읽기가 실패하고 에이전트가 종료한다. `ParseStandaloneYAML` 은 표지가 맞으면 `Document.UnmarshalYAML` → `validateOpenTelemetryFields` 로 최상위·하위 OTel 키를 검사해 모르는 키를 `field X not found in config v2 document` 로 거부하고, `extensions.obi` 아래는 `decodeKnownFields`(`KnownFields(true)`)로 읽는다. `AdditionalProperties` 로 모인 키도 `convert.DocumentToRuntime` 의 `validateV2Document` 가 `OpenTelemetry extension fields are not supported` 로 거부한다(`internal/config/convert/import_document.go`). 이 오류들은 `NotV2Error` 가 아니라서 v1 로 넘어가지 않고 `loading config v2: …` 로 돌아간다. `loadConfig` 은 오류면 `slog.Error("wrong configuration", …)` 뒤 `os.Exit(-1)` 하고, 이 호출은 `configuration loaded` 로그보다 앞이다(`cmd/obi/main.go`). [추론] DaemonSet Pod 라 kubelet 이 재시작을 되풀이해 CrashLoopBackOff 로 보일 것이다. 실측은 하지 않았다.
+
+[근거] 예외는 표지 키 이름 자체의 오타(`verison`)다. `ParseStandaloneYAML` 의 `nestedScalar(root, "extensions", "obi", "version")` 이 표지를 못 찾아 `NotV2Error` 로 가고, 에이전트는 v1 로더로 읽는다. 차트도 `eq $obiVersion "2.0"` 이 거짓이라 v1 기본값을 깐다. 이때 오타는 「종료」가 아니라 위 첫 항목처럼 「조용히 v1」이 된다.
 
 **values 오타** — [근거] VKS 차트의 `values.schema.json` 은 맨 위가 `additionalProperties: false` 다. `--set privilegd=false` 는 `at '': additional properties 'privilegd' not allowed`, `--set k8sCache.replica=1` 은 `at '/k8sCache': additional properties 'replica' not allowed` 로 rc=1 이다. ACD 는 `helmValues` 가 `x-kubernetes-preserve-unknown-fields: true` 이고 맨 위 `additionalProperties` 가 없다. `helmOptions` 는 `additionalProperties: false` 이고 `targetNamespace` 하나만 있다. [추론] 26절과 같이 맨 위 values 오타는 Supervisor 를 지나 워크로드 클러스터의 `HelmRelease` 실패로 드러날 것이다. `config.data` 안의 오타는 차트 스키마가 `additionalProperties: true` 라 렌더링을 통과하고 에이전트 기동 때 드러난다(위).
 
@@ -174,10 +177,10 @@ tracer_provider:
 
 [근거] 기본 `application` 프리셋의 규칙은 `default_action: exclude`, `first_match_wins` 이고 순서는 아래다(렌더링 결과).
 
-1. `exclude-obi-and-collectors`: OBI·otelcol 실행 파일
+1. `exclude-obi-and-collectors`: 이름이 `obi` 이거나 `otelcol`·`otelcol-contrib` 로 끝나는 실행 파일(`exe_path_glob: '{*/obi,obi,*otelcol,*otelcol-contrib,*otelcol-contrib[!/]*}'`)
 2. `exclude-system-namespaces`: `kube-system`·`kube-node-lease`·`local-path-storage`·`cert-manager`·`monitoring`·`gatekeeper-system` 과 `gke-*` 아홉 개
 3. `exclude-otlp-exporters`: 4317 로 OTLP protobuf 를 내보내는 프로세스
-4. `exclude-ebpf-instrument-and-otelcol`
+4. `exclude-ebpf-instrument-and-otelcol`: 경로 어디든 `ebpf-instrument`·`otelcol` 이 들어간 실행 파일(`exe_path_glob: '{*ebpf-instrument*,*otelcol*}'`)
 5. `include-all-kubernetes-applications`: 모든 네임스페이스의 모든 실행 파일
 
 - [근거] 이 목록은 업스트림 차트의 기본값을 그대로 쓴 것이다. `values.yaml` 비교에서 이 부분은 바뀌지 않았다.
@@ -255,7 +258,7 @@ OBI 는 받는 쪽을 깔지 않는다. 26절 [4.2](26-opentelemetry-operator.md
 
 아래 4.2 는 레퍼런스 문서 예시를 따라 Collector 주소를 `otel-collector.monitoring.svc` 로 적었다. 26절 예시(`otel-collectors` 네임스페이스의 `simplest`)를 그대로 썼다면 `kubectl -n otel-collectors get svc` 로 실제 Service 이름을 보고 바꾼다. [추론] 오퍼레이터는 보통 `<이름>-collector` 꼴의 Service 를 만든다. 확인하지 않은 이름이니 꼭 조회해서 쓴다.
 
-[근거] OBI 기본 제외 규칙은 `monitoring` 네임스페이스와 otelcol 실행 파일을 계측에서 뺀다(2.6). [추론] Collector 실행 파일 경로에 `otelcol` 이 들어가면 네임스페이스와 상관없이 그 규칙으로 빠진다. VKS Collector 이미지 안의 실행 파일 이름은 확인하지 않았다.
+[근거] OBI 기본 제외 규칙은 `monitoring` 네임스페이스와 otelcol 실행 파일을 계측에서 뺀다(2.6). VKS `otel-operator` 차트 `0.122.0+vmware.1-vks.1` 이 쓰는 Collector 이미지(`containers/opentelemetry-operator/otelcol-k8s:v0.158.0_vmware.1`)의 설정은 `Entrypoint ['/otelcol-k8s']` 이고, 레이어에 든 실행 파일도 `otelcol-k8s` 하나다(레지스트리에서 매니페스트·설정 blob·레이어 목록 확인). 이 경로는 1번 규칙(`*otelcol` 로 끝남)에는 **안 걸리고**, 4번 규칙 `*otelcol*` 에 걸린다. OBI 는 `exe_path_glob` 을 `github.com/gobwas/glob` 의 `glob.MustCompile(pattern)` 로 구분자 없이 컴파일하므로 `*` 가 `/` 까지 맞는다(`pkg/appolly/services/attr_glob.go`). 4번이 5번 `include-all-kubernetes-applications` 보다 앞이고 `first_match_wins` 라 네임스페이스와 상관없이 VKS Collector 는 계측에서 빠진다. 클러스터 실측은 하지 않았다.
 
 ### 4.2 AddonConfig: 내보낼 곳을 Collector Service 로 (Supervisor)
 
@@ -393,13 +396,13 @@ helmValues:
 
 1. **기본값으로 깔고 Collector 를 안 만든다.** [근거] 기본 설정이 노드 IP 4317·4318 로 내보낸다(2.3). [추론] 받을 곳이 없으면 OBI 로그에 내보내기 오류만 쌓인다. 지표만 원하면 레퍼런스 문서의 「Prometheus 만 남기기」 예시처럼 `extensions.obi.version: "2.0"` + `tracer_provider: null` + `meter_provider.readers` 를 `pull` 하나로 바꾼다. 이때 `null` 이 살아 있도록 AddonConfig 는 `kubectl create` 로 만든다(2.4).
 2. **`config.data` 에 v2 키를 쓰고 `extensions.obi.version: "2.0"` 을 빠뜨린다.** [근거] 차트가 v1 기본값을 깔고 그 위에 사용자 값을 얹으며, 에이전트의 v1 로더는 모르는 키를 오류 없이 넘긴다(2.4). [추론] 그래서 Collector 주소를 바꿔도 트레이스는 계속 노드 IP 로 간다. 4.3 의 `configuration loaded` 로그의 version 으로 확인한다.
-3. **두 형식을 섞는다.** [근거] 레퍼런스 문서는 「한 형식의 필드만 쓰라」고 적는다. v2 표지가 있는데 `otel_traces_export` 같은 v1 키를 넣으면 [추론] v2 로더의 `KnownFields(true)` 에 걸려 에이전트가 뜨지 못한다.
+3. **두 형식을 섞는다.** [근거] 레퍼런스 문서는 「한 형식의 필드만 쓰라」고 적는다. v2 표지가 있는데 `otel_traces_export` 같은 v1 키를 넣으면 v2 파서가 모르는 키로 거부하고, 에이전트는 `wrong configuration` 로그를 남기고 `os.Exit(-1)` 로 끝난다(2.4, `cmd/obi/main.go`).
 4. **`meter_provider.readers` 에 OTLP 하나만 적어 9090 이 사라진다.** [근거] 목록은 병합되지 않고 바뀐다(레퍼런스 문서). ServiceMonitor 로 9090 을 긁던 Prometheus 가 빈손이 된다. `pull` 항목을 함께 적는다.
 5. **OBI 네임스페이스에 다른 워크로드를 둔다.** [근거] 네임스페이스가 PSA privileged 이고 차트가 그 네임스페이스를 가진다(2.5, 2.7). [추론] 다른 Pod 도 특권으로 뜰 수 있게 되고, 애드온 삭제 때 함께 지워질 수 있다.
 6. **`privileged: false` 면 PSA 를 낮출 수 있다고 본다.** [근거] 덜 특권 모드도 `hostPID`·`hostNetwork`·hostPath 는 그대로이고, 문서도 이 모드에서 네임스페이스가 privileged 라벨을 받는다고 적는다(2.5).
 7. **`dnsPolicy` 를 기본으로 되돌린다.** [근거] 차트 주석과 레퍼런스는 hostNetwork 에서 서비스 DNS 를 쓰려면 `ClusterFirstWithHostNet` 이 필요하다고 적는다. [추론] `otel-collector.monitoring.svc` 로 보내던 내보내기가 이름 풀이에서 실패한다.
 8. **컨트롤 플레인 노드의 요청이 안 보인다고 버그로 본다.** [근거] 기본 톨러레이션이 없어 그 노드에 에이전트가 없다(2.2). 필요하면 `tolerations` 를 더한다.
-9. **VKS 시스템 트래픽이 지표를 불린다.** [추론] 기본 제외 목록이 GKE 이름이라 `vmware-system-*` 등은 잡힌다(2.6). `capture.rules` 를 직접 주되, 프리셋 규칙이 통째로 빠지니 자기 제외 규칙(OBI·Collector 실행 파일, 4317 내보내기)도 다시 적는다.
+9. **VKS 시스템 트래픽이 지표를 불린다.** [추론] 기본 제외 목록이 GKE 이름이라 `vmware-system-*` 등은 잡힌다(2.6). `capture.rules` 를 직접 주되, 프리셋 규칙이 통째로 빠지니 자기 제외 규칙(OBI·Collector 실행 파일, 4317 내보내기)도 다시 적는다. [근거] VKS Collector 실행 파일 `/otelcol-k8s` 는 1번 규칙이 아니라 4번 규칙 `*otelcol*` 로 빠진다(4.1). 1번만 옮기면 VKS Collector 가 계측 대상으로 돌아오니 4번의 `*otelcol*` 을 남긴다.
 
 ---
 
@@ -439,9 +442,12 @@ Broadcom TechDocs (모두 Last Updated November 25, 2026):
 - v1 로더 `pkg/obi/config.go`: <https://github.com/open-telemetry/opentelemetry-ebpf-instrumentation/blob/v0.15.2/pkg/obi/config.go>
 - v2 파서 `internal/config/schema/schema.go`: <https://github.com/open-telemetry/opentelemetry-ebpf-instrumentation/blob/v0.15.2/internal/config/schema/schema.go>
 - 차트 릴리스 opentelemetry-ebpf-instrumentation-0.15.2: <https://github.com/open-telemetry/opentelemetry-helm-charts/releases/tag/opentelemetry-ebpf-instrumentation-0.15.2>
+- v2→런타임 변환 `internal/config/convert/import_document.go`: <https://github.com/open-telemetry/opentelemetry-ebpf-instrumentation/blob/v0.15.2/internal/config/convert/import_document.go>
+- 실행 파일 글롭 `pkg/appolly/services/attr_glob.go`: <https://github.com/open-telemetry/opentelemetry-ebpf-instrumentation/blob/v0.15.2/pkg/appolly/services/attr_glob.go>
 - 차트 저장소 색인(최신 판 확인): <https://open-telemetry.github.io/opentelemetry-helm-charts/index.yaml>
 
 렌더링에 쓴 것:
 
 - 차트: `projects.packages.broadcom.com/vsphere/supervisor/vks-standard-packages/3.8.0-20261118/vks-addons-helm/obi` `0.15.2+vmware.1-vks.1`, 업스트림 `opentelemetry-ebpf-instrumentation` 0.15.2
 - 도구: helm v4.3.2
+- Collector 이미지(4.1, 2026-11-29 확인): `projects.packages.broadcom.com/vsphere/supervisor/vks-standard-packages/3.8.0-20261118/vks-addons-helm/containers/opentelemetry-operator/otelcol-k8s:v0.158.0_vmware.1` (VKS `otel-operator` 차트 `0.122.0+vmware.1-vks.1` 의 `--collector-image`), 매니페스트·설정 blob·레이어 목록만 봤고 실행하지 않았다
