@@ -55,6 +55,9 @@ flowchart LR
 | 3.7.0+20260827 | 3.23.0+vmware.1-vks.1 | 업스트림 3.23.0 |
 | 3.7.0+20260924 | 3.23.0+vmware.2-vks.1 | Gatekeeper·Policy Bundle 을 함께 깔면 CEL 정책이 업그레이드를 막던 권한 문제 수정 |
 | 3.8.0+20261021 | 3.23.1+vmware.1-vks.1 | 의존성·베이스 이미지 갱신 |
+| 3.8.0+20261118 | 3.23.1+vmware.1-vks.3 | (패키지 원본에서 확인, 릴리스 노트 문구는 대조 안 함) 면제 목록에 cilium 계열 5개와 접두어 `vmware-vks-` 추가(2.2) |
+
+- [근거] 3.8.0+20261118 행은 릴리스 노트가 아니라 그 판 저장소를 받아 본 값이다(2026-12-01). 3.8.0+20261021(vks.1)과 20261118(vks.3) 사이에 vks.2 가 있었는지는 확인하지 않았다.
 
 - [근거] 업스트림 최신 정식 판은 v3.23.1(2026-08-27)이고, 그 뒤로는 v3.24.0-beta.0(2026-07-13)만 있다. (GitHub releases, 2026-11-03 확인) [추론] 3.8.0+20261021 은 업스트림 정식 판과 같은 판을 싣고 있다.
 - [근거] 업그레이드 경로는 판마다 「Smooth upgrade from …」로 적혀 있다. 3.23.1 은 3.23.0 에서, 3.23.0 은 3.22.2+vmware.2 에서 올라간다. (같은 출처)
@@ -107,6 +110,7 @@ deploy:
 - 웹훅 실패 정책: `validatingWebhookFailurePolicy: Ignore`(주 웹훅 `/v1/admit` 은 fail-open), `validatingWebhookCheckIgnoreFailurePolicy: Fail`(`/v1/admitlabel` 은 fail-closed, 면제 라벨을 스스로 붙이는 것을 막으려고), `mutatingWebhookFailurePolicy: Ignore`. 주석은 「업스트림 차트 기본값이 바뀌어도 고객 클러스터의 승인 동작이 조용히 바뀌지 않게 명시적으로 고정」이라고 적는다.
 - 웹훅 어노테이션 두 개(`vksm.broadcom.com/managed`, `kubernetes.vmware.com/verified-safe-to-exclude: "broadcom"`). 주석은 VKS 업그레이드 사전 점검이 이 어노테이션이 있으면 `validation.gatekeeper.sh` 를 건너뛴다고 설명한다. 앞의 것은 VKS 3.7.1 이하가, 뒤의 것은 3.7.2 부터 알아본다.
 - `controllerManager.exemptNamespaces` 23개(`kube-system`·`tkg-system`·`cert-manager`·`istio-system`·`velero`·`headlamp`·`multus-cni`·`gpu-operator`·`tekton-pipelines`·`external-secrets` 등)와 접두어 `vmware-system-`·`tanzu-system-`·`tigera-`. 렌더링하면 `--exempt-namespace=` 인자로 들어간다.
+- [근거] 3.8.0+20261118 판(`3.23.1+vmware.1-vks.3`, bundle `sha256:6d9b9291…`)에서는 `exemptNamespaces` 가 28개다. 위 23개에 `cilium-system`·`cilium-secrets`·`tetragon`·`cilium-spire`·`cilium-test` 가 더해졌고 `gpu-operator` 는 그대로 있다. 접두어는 `vmware-system-`·`tanzu-system-`·`tigera-`·`vmware-vks-` 네 개다. values 파일만 넣고 helm template 으로 렌더링하면 `--exempt-namespace-prefix=vmware-vks-` 가 나온다. 오버레이 01(캐시 동기화 제외)에도 같은 cilium 5개와 `vmware-vks-*` 가 더해졌다. (20261021·20261118 `values/use-tag-values.yaml` diff, 2026-12-01)
 - 끈 기능: 위반 내보내기(`enableViolationExport: false`, GHCR 이미지를 못 쓰므로), 외부 인증서 주입, controller-manager NetworkPolicy.
 - PriorityClass 는 일부러 고정하지 않고 업스트림 기본값 `system-cluster-critical` 을 따른다.
 
@@ -268,7 +272,7 @@ helm template gatekeeper chart -n gatekeeper-system \
 | | VKS 애드온 | 업스트림 Helm |
 |---|---|---|
 | 차트 | 업스트림 차트 3.23.1 을 그대로 담음 [근거] | 같은 차트 |
-| 시스템 네임스페이스 면제 | 23개 + 접두어 3개를 미리 넣음 [근거] | `exemptNamespaces: []` [근거, 차트 values.yaml] |
+| 시스템 네임스페이스 면제 | 23개 + 접두어 3개를 미리 넣음(3.8.0+20261021, 3.8.0+20261118 은 28개 + 접두어 4개) [근거] | `exemptNamespaces: []` [근거, 차트 values.yaml] |
 | 주 웹훅 실패 정책 | `Ignore` 고정, AddonConfig 로 못 바꿈 [근거·추론] | 차트 기본 `Ignore`, values 로 바꿈 |
 | VKS 업그레이드 점검 | 건너뛰기 어노테이션 두 개 [근거] | 없음. KB 433183 대상 [추론] |
 | Helm hook | kapp change-group 으로 옮김 [근거] | Helm 이 hook 실행 |
@@ -316,6 +320,7 @@ helm template gatekeeper chart -n gatekeeper-system \
 - VKS Add-ons Release Notes (9.1, Last Updated October 26, 2026): <https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-1/release-notes/vks-addons-release-notes.html>
 - KB 433183, VKS Cluster Upgrade Fails with update cannot be initiated SystemChecksSucceeded condition is not True: <https://knowledge.broadcom.com/external/article/433183>
 - 패키지 원본: `projects.packages.broadcom.com/vsphere/supervisor/vks-standard-packages/3.8.0-20261021/vks-addons:3.8.0-20261021` 의 `packages/gatekeeper.kubernetes.vmware.com/` 와 3.23.1 bundle(다이제스트 `sha256:300c3fd2…`), 익명 pull
+- 패키지 원본(2026-12-01 확인): `…/3.8.0-20261118/vks-addons:3.8.0-20261118` 의 `3.23.1+vmware.1-vks.3` bundle(다이제스트 `sha256:6d9b92913fe7f79245d315a33f70a84d774758436a6d701d335b96c3a2d0a550`), 익명 pull
 - Gatekeeper 문서: How to use Gatekeeper <https://open-policy-agent.github.io/gatekeeper/website/docs/howto/>, Handling Constraint Violations <https://open-policy-agent.github.io/gatekeeper/website/docs/violations/>, Failing Closed <https://open-policy-agent.github.io/gatekeeper/website/docs/failing-closed/>
 - Gatekeeper 릴리스: <https://github.com/open-policy-agent/gatekeeper/releases> (v3.23.1, 2026-08-27)
 - Helm v4.3.1: <https://github.com/helm/helm/releases/tag/v4.3.1>, ytt v0.55.4: <https://github.com/carvel-dev/ytt/releases/tag/v0.55.4>
