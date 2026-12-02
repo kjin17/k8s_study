@@ -155,7 +155,7 @@ flowchart TB
 [근거] 차트는 네임스페이스에 하드 한도 없는 `ResourceQuota` `system-priorityclass-resourcequota` 를 만든다. `system-node-critical`·`system-cluster-critical` PriorityClass Pod 를 「추적」하려는 것이고 아무 Pod 도 막지 않는다고 values 주석이 적는다. operand DaemonSet 은 `daemonsets.priorityClassName` 기본 `system-node-critical` 이다. (values, 렌더링)
 
 [근거] Policy Bundle 이나 Gatekeeper 정책을 쓰는 클러스터면 대상 네임스페이스 이름에 `vmware-vks-` 접두어를 붙이라고 적는다. 그 밖의 이름은 정책에 거부될 수 있다고 적는다. (kubectl 설치·vGPU·에어갭 문서)
-[추론] 그런데 같은 문서 세트의 Add-on Reference 예시는 `targetNamespace: gpu-operator` 를 쓴다. 3.8.0+20261021 판 Gatekeeper 애드온의 면제 목록과 Policy Bundle 기본 제외 목록에는 `gpu-operator` 가 이름 그대로 들어 있고 접두어는 `vmware-system-` 이었다([12절](12-gatekeeper.md) 2.2, [23절](23-policy-bundle.md)). 3.8.0+20261118 판 목록은 이 절에서 다시 받아 보지 않았으므로, 기본값 `vmware-vks-gpu-operator` 가 어느 목록으로 면제되는지는 확인하지 못했다. 이름을 바꾸지 않고 기본값을 쓰는 것이 문서 세 쪽과 맞는다.
+[추론] 그런데 같은 문서 세트의 Add-on Reference 예시는 `targetNamespace: gpu-operator` 를 쓴다. 3.8.0+20261021 판 Gatekeeper 애드온의 면제 목록과 Policy Bundle 기본 제외 목록에는 `gpu-operator` 가 이름 그대로 들어 있고 접두어는 `vmware-system-` 이었다([12절](12-gatekeeper.md) 2.2, [23절](23-policy-bundle.md)). [근거] 3.8.0+20261118 판에서는 두 목록 모두 `vmware-vks-` 접두어를 면제한다. Gatekeeper 애드온(`3.23.1+vmware.1-vks.3`)의 `exemptNamespacePrefixes` 에 `vmware-vks-` 가, Policy Bundle(`0.2.0+vmware.1-vks.4`)의 `PLATFORM_NAMESPACES` 에 `vmware-vks-*` 가 새로 들어갔다([12절](12-gatekeeper.md) 2.2, [23절](23-policy-bundle.md) 2.3, 패키지 diff 2026-12-01). [추론] 그래서 이 판에서는 기본값 `vmware-vks-gpu-operator` 가 두 목록 모두 접두어로 면제되고, 설치 문서 세 쪽의 `vmware-vks-` 권고가 패키지와 맞는다. 다만 3.8.0+20261021 판 이하의 Gatekeeper·Policy Bundle 에는 이 접두어가 없으므로, 그런 판과 함께 쓰면 `vmware-vks-gpu-operator` 는 면제되지 않는다. 클러스터에서 확인하지는 않았다.
 
 ### 2.6 values 검증: helm 은 통과, ACD 는 거부
 
