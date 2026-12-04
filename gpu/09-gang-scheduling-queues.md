@@ -9,6 +9,17 @@
 > - **[근거]** TrainJob: 같은 네임스페이스에 TrainJob과 이름이 같은 Workload가 있으면 TrainJob이 영영 입장하지 못하던 버그를 고쳤다(#17571).
 > - **[근거]** RayCluster: 워커 PodSet 수가 KubeRay의 `minReplicas`보다 작게 계산돼 자리가 나도 워커가 scheduling gate에 묶여 있던 버그를 고쳤다(#17366). 1.5의 Volcano `minMember` 계산과는 다른 경로다.
 > - **[근거]** TAS: JobSet·Ray 워커처럼 0번부터 세는 PodSet 그룹이 순번 없이 풀려 `podset-slice-required-topology` 조각이 토폴로지 도메인을 넘어 갈라질 수 있던 버그를 고쳤다(#17512). 업그레이드 뒤 입장한 Workload부터 적용된다.
+>
+> **최신화 2026-12-04 (Kueue v0.21.0, 2026-11-30 · Volcano v1.16.1, 2026-11-26).** 설치 명령을 v0.21.0으로 올렸다. `v0.20.2`와 `v0.21.0` 태그의 `apis/config/v1beta2/defaults.go`를 diff 하면 새 상수 `DefaultInadmissibleWorkloadRequeuerBatchPeriod`(1초)만 늘었고, `waitForPodsReady` 30분·재대기 60~3600초는 그대로다. `clusterqueue_types.go`의 선점 기본값 `Never`·`BestEffortFIFO`도 그대로이고, 기본 통합 목록에서 `kubeflow.org/pytorchjob`은 여전히 주석 처리돼 있다(새로 주석 처리된 `disaggregatedset` 한 줄만 늘었다). 그래서 본문 1.4의 기본값 설명은 v0.21.0에서도 맞다. 출처: <https://github.com/kubernetes-sigs/kueue/releases/tag/v0.21.0>, 소스 `v0.21.0` 태그 (2026-12-04 확인)
+> - **[근거]** v0.21.0은 Kueue CRD에서 `v1beta1`을 **아예 지웠다.** 아직 안 했다면 업그레이드 전에 `hack/migrate-to-v1beta2.sh`를 돌리고, CRD의 `status.storedVersions`에서 `v1beta1`을 빼야 한다. 빼지 않으면 CRD 갱신이 거절된다(#16485). **[추론]** v0.19 이하에서 바로 v0.21로 건너뛰면 이 단계를 놓치기 쉽다. 릴리스 노트도 건너뛰는 각 마이너의 `.0` 노트를 읽으라고 적는다.
+> - **[근거]** `DisableWaitForPodsReady` 게이트는 0.21에서 Deprecated가 됐고, 제거는 **0.23**으로 미뤄졌다(#19965, `kube_features.go`에 `// remove in 0.23`). 본문 1.4의 「0.21에서 없앨 예정」을 이에 맞춰 고쳤다.
+> - **[근거]** DRA: `KueueDRAIntegrationPrioritizedList`(firstAvailable 요청)와 consumable-capacity 쿼터가 **베타·기본 켜짐**이 됐다. `KueueDRAIntegration`을 꺼 둔 설정이면 이 두 게이트도 같이 꺼야 컨트롤러가 뜬다(#19158, #17636). 또 `deviceClassMappings` 한 항목에 드라이버·이름이 같은 source가 둘이면 쿼터가 두 번 깎이던 버그를 고치면서, 이제 그런 설정은 **기동 시 거절**된다(#18921). 업그레이드 전에 중복 source를 지워야 한다.
+> - **[근거]** DRA 버그 고침(#17649·#17803은 v0.20.4 패치로 먼저 나감, 11-03 점검 기록): 낡거나 덜 채워진 ResourceSlice 풀까지 세어 쓸 수 없는 장치에 쿼터를 잡던 문제(#17649), LimitRange 기본값으로 생긴 장치 요청이 DeviceClass를 만든 뒤에도 대기에 머물던 문제(#17803), 없는 DeviceClass를 가리킨 Workload가 입장해 쿼터만 쥐던 문제(#18809), CEL 선택자가 여럿인 ResourceClaimTemplate이 장치가 충분한데도 「insufficient matching devices」로 머물던 문제(#19172). 해석이 안 되는 DRA 요청에는 Warning 이벤트가 붙는다(#16857).
+> - **[근거]** TAS에서 DRA 장치 수까지 보고 노드당 Pod 수를 제한하는 `KueueDRADeviceFeasibility`는 v0.21.0에서도 **알파·기본 꺼짐**이고, `KueueDRAIntegration`·`TopologyAwareScheduling`·`TASNodeFeasibilityForAllLevels`에 의존한다(`kube_features.go` v0.21.0). 이번 판에 생긴 고침(#19620·#19634·#19702)은 이 게이트를 켰을 때만 적용된다.
+> - **[근거]** Ray: `RayClusterHeadPodReady`가 베타·기본 켜짐이 됐다. PodsReady를 head Pod의 준비 상태로 판정하므로 덜 뜬 워커가 쓸 수 있는 head의 준비를 막지 않는다. KubeRay v1.3.0 이상이 필요하다(#17591). RayService 통합은 `KubeRayServiceUsingTopLevelSuspend`(베타·기본 켜짐) 때문에 **KubeRay v1.7.0 이상**을 먼저 올려야 한다(#16870). 알파 `PartialPreemption`을 켜면 Ray 워커 그룹을 통째로 쫓지 않고 `kueue.x-k8s.io/podset-partial-preemption-min-retained-count`까지 줄여 쿼터를 돌려받는다(#19224). **[추론]** 08절의 Ray Train은 워커가 줄면 그룹을 다시 짜야 하므로, 부분 선점은 탄력 학습을 쓸 때만 의미가 있다.
+> - **[근거]** 로그: 스케줄링 주기·Workload별 로그 대부분이 레벨 2에서 3으로 내려갔고 키 이름이 여럿 바뀌었다(`flavor`→`resourceFlavor` 등, #17227·#17746 외). 로그 문구로 경보를 걸었다면 `--zap-log-level=3`을 주거나 `kueue_admission_attempts_total` 지표로 옮긴다.
+> - **[근거]** 보안 문맥: v0.21.0 `manifests.yaml`의 `kueue-system` Namespace에는 PSA 라벨이 없고(클러스터 기본 수준을 따른다), 컨트롤러 Pod는 `runAsNonRoot: true`·`seccompProfile: RuntimeDefault`·`allowPrivilegeEscalation: false`·`capabilities.drop: [ALL]`라 **restricted 수준을 통과하는 설정**이다(매니페스트 판독, 클러스터 실측 아님).
+> - **[근거]** Volcano v1.16.1: 자원을 **DRA ResourceClaim으로만** 요청하는 Pod가 갱에서 빠져 갱이 모이기 전에 혼자 바인딩되던 버그를 고쳤다(#6258). gangpreempt·gangreclaim의 희생자 고르기에 PDB 검사가 들어갔다(#6341). 출처: <https://github.com/volcano-sh/volcano/releases/tag/v1.16.1> (2026-12-04 확인) **[추론]** [05절](05-dra.md)처럼 GPU를 DRA로만 받는 Pod를 Volcano 갱으로 묶으려면 v1.16.1 이상이 필요하다. 본문 3.2의 설치 명령은 차트 렌더링·PSA 대조를 다시 하지 않았으므로 1.16.0으로 두었다.
 
 ## 1. 개념
 
@@ -49,7 +60,7 @@ Kueue는 스케줄러가 아니다. 잡을 `suspend: true`로 붙잡아 두었�
 
 - **[근거]** 구성은 `ResourceFlavor`(노드 종류) → `ClusterQueue`(클러스터 범위 자원 풀·쿼터·공정 분배) → `LocalQueue`(네임스페이스의 입구) → `Workload`(입장 단위)다. 잡은 라벨 `kueue.x-k8s.io/queue-name`으로 LocalQueue를 고른다. 쿼터 예약(quota reservation)은 Pod 스케줄링과 다르다고 문서가 따로 적는다. 출처: <https://kueue.sigs.k8s.io/docs/concepts/> (2026-10-18 확인)
 - **[근거]** **v0.20부터 `kueue.x-k8s.io/v1beta1`을 더 이상 서비스하지 않는다.** 업그레이드 전에 매니페스트와 클라이언트를 `v1beta2`로 바꾸고 마이그레이션 스크립트를 돌려야 한다. 출처: <https://github.com/kubernetes-sigs/kueue/releases/tag/v0.20.0> "Actions Required" (2026-10-18 확인)
-- **[근거]** `waitForPodsReady`는 **v0.19부터 기본으로 켜져 있다**(timeout 30분, recoveryTimeout 기본은 timeout과 같음). 입장한 Workload의 Pod가 시한 안에 모두 Ready가 되지 않으면 입장을 취소하고 잡을 다시 suspend한 뒤 재대기시킨다. 재대기 지연은 기본 60초에서 시작해 최대 3600초까지 늘고, `blockAdmission` 기본값은 false다. 끄는 게이트 `DisableWaitForPodsReady`는 0.21에서 없앨 예정이다. 출처: v0.19.0 릴리스 노트, `apis/config/v1beta2/defaults.go`·`pkg/features/kube_features.go` v0.20.2 (2026-10-18 확인)
+- **[근거]** `waitForPodsReady`는 **v0.19부터 기본으로 켜져 있다**(timeout 30분, recoveryTimeout 기본은 timeout과 같음). 입장한 Workload의 Pod가 시한 안에 모두 Ready가 되지 않으면 입장을 취소하고 잡을 다시 suspend한 뒤 재대기시킨다. 재대기 지연은 기본 60초에서 시작해 최대 3600초까지 늘고, `blockAdmission` 기본값은 false다. 끄는 게이트 `DisableWaitForPodsReady`는 0.21에서 Deprecated가 됐고 0.23에서 없앤다(처음엔 0.21 제거 예정이었으나 v0.21.0에서 미뤄짐, 2026-12-04 확인). 출처: v0.19.0·v0.21.0 릴리스 노트, `apis/config/v1beta2/defaults.go`·`pkg/features/kube_features.go` v0.20.2·v0.21.0 (2026-10-18, 2026-12-04 확인)
 - **[근거]** v0.20에서 알파 `WaitForPodsReadyUnscheduledTimeout`(놓이지 못한 Pod만 짧은 시한으로 재대기)과 `WorkloadLevelWaitForPodsReady`(잡마다 시한)가 생겼다. 출처: `site/content/en/docs/tasks/manage/setup_wait_for_pods_ready.md` v0.20.2 (2026-10-18 확인)
 - **[근거]** `ClusterQueue.spec.preemption`의 `withinClusterQueue`·`reclaimWithinCohort`·`borrowWithinCohort.policy` 기본값은 모두 **`Never`**, `queueingStrategy` 기본값은 `BestEffortFIFO`다. 출처: `apis/kueue/v1beta2/clusterqueue_types.go` v0.20.2 (2026-10-18 확인)
 - **[근거]** 배포 매니페스트의 기본 통합 목록에는 `batch/job`, `kubeflow.org/mpijob`, `ray.io/rayjob`·`raycluster`·`rayservice`, `jobset.x-k8s.io/jobset`, `trainer.kubeflow.org/trainjob`, `pod`, `deployment`, `statefulset`, `leaderworkerset` 등이 켜져 있고, **`kubeflow.org/pytorchjob`은 주석 처리돼 있다.** 출처: `config/components/manager/controller_manager_config.yaml` v0.20.2 (2026-10-18 확인)
@@ -125,7 +136,7 @@ sequenceDiagram
 ### 3.1 Kueue로 GPU 쿼터 걸기
 
 ```bash
-kubectl apply --server-side -f https://github.com/kubernetes-sigs/kueue/releases/download/v0.20.3/manifests.yaml
+kubectl apply --server-side -f https://github.com/kubernetes-sigs/kueue/releases/download/v0.21.0/manifests.yaml
 kubectl -n kueue-system wait deploy/kueue-controller-manager --for=condition=Available --timeout=180s
 ```
 
@@ -293,7 +304,7 @@ kubectl get pods
 ```
 
    - 기대(문서 기준, 실측 안 함): Pod 4개가 생기지만 하나도 바인딩되지 않고, PodGroup의 `PodGroupInitiallyScheduled`가 False다. GPU를 4장으로 올리면 넷이 한꺼번에 뜬다. 게이트 이름과 `runtimeConfig` 표기는 1.37 문서 기준이다. `kubectl api-versions | grep scheduling`으로 v1beta1이 보이는지 먼저 확인한다.
-4. **스키마만.** `kubectl apply --dry-run=server -f kueue-gpu.yaml`. 일부러 `apiVersion: kueue.x-k8s.io/v1beta1`로 바꿔 넣으면 v0.20.2에서는 `no matches for kind`로 거절돼야 한다(1.4). 옛 블로그 예제를 걸러 내는 가장 싼 방법이다.
+4. **스키마만.** `kubectl apply --dry-run=server -f kueue-gpu.yaml`. 일부러 `apiVersion: kueue.x-k8s.io/v1beta1`로 바꿔 넣으면 v0.20.2에서는 `no matches for kind`로 거절돼야 한다(1.4). v0.21.0은 CRD에서 `v1beta1`을 지웠으므로 같은 결과다. 옛 블로그 예제를 걸러 내는 가장 싼 방법이다.
 
 ## 5. 흔한 실수
 
@@ -335,10 +346,10 @@ kubectl get pods
 - Kubernetes Workload API·PodGroup API: <https://kubernetes.io/docs/concepts/workloads/workload-api/>, <https://kubernetes.io/docs/concepts/workloads/podgroup-api/>
 - Kubernetes Job의 Workload API 연동: <https://kubernetes.io/docs/concepts/workloads/controllers/job/#integrate-with-workload-apis>
 - kind 노드 이미지 `v1.37.0`(2026-08-26): <https://hub.docker.com/r/kindest/node/tags>
-- Kueue 릴리스(v0.20.3(2026-10-23 확인), v0.20.2, v0.20.0, v0.19.0): <https://github.com/kubernetes-sigs/kueue/releases>
+- Kueue 릴리스(v0.21.0(2026-12-04 확인), v0.20.3(2026-10-23 확인), v0.20.2, v0.20.0, v0.19.0): <https://github.com/kubernetes-sigs/kueue/releases>
 - Kueue 개념: <https://kueue.sigs.k8s.io/docs/concepts/> · waitForPodsReady: <https://kueue.sigs.k8s.io/docs/tasks/manage/setup_wait_for_pods_ready/> · TAS: <https://kueue.sigs.k8s.io/docs/concepts/topology_aware_scheduling/>
 - Kueue 소스 v0.20.2: `apis/config/v1beta2/defaults.go`, `apis/kueue/v1beta2/clusterqueue_types.go`, `apis/kueue/v1beta2/topology_types.go`, `pkg/features/kube_features.go`, `config/components/manager/controller_manager_config.yaml`, `site/static/examples/` — <https://github.com/kubernetes-sigs/kueue/tree/v0.20.2>
-- Volcano 릴리스 v1.16.0: <https://github.com/volcano-sh/volcano/releases/tag/v1.16.0> · 문서: <https://volcano.sh/en/docs/>
+- Volcano 릴리스 v1.16.1(2026-12-04 확인): <https://github.com/volcano-sh/volcano/releases/tag/v1.16.1> · v1.16.0: <https://github.com/volcano-sh/volcano/releases/tag/v1.16.0> · 문서: <https://volcano.sh/en/docs/>
 - Volcano 소스 v1.16.0: `installer/helm/chart/volcano/config/volcano-scheduler.conf`, `pkg/scheduler/plugins/overcommit/overcommit.go`, `pkg/webhooks/admission/jobs/mutate/mutate_job.go`, `staging/src/volcano.sh/apis/pkg/apis/scheduling/v1beta1/` — <https://github.com/volcano-sh/volcano/tree/v1.16.0>
 - Kubeflow Trainer 소스 v2.3.0: `pkg/apis/trainer/v1alpha1/trainingruntime_types.go` — <https://github.com/kubeflow/trainer/tree/v2.3.0>
 - KubeRay 소스 v1.7.1: `ray-operator/controllers/ray/batchscheduler/`, `ray-operator/controllers/ray/utils/constant.go` — <https://github.com/ray-project/kuberay/tree/v1.7.1>
