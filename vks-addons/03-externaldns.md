@@ -2,7 +2,7 @@
 
 > 커리큘럼: [CURRICULUM.md](CURRICULUM.md) · 앞 절: [02. Contour](02-contour.md) · 작성 2026-10-30
 > 등급: **[근거]** 출처에 그대로 있는 것, **[추론]** 여러 출처를 엮어 직접 내린 결론.
-> 기준 판: VKS Add-ons `3.8.0+20261021` (9.1 VKS Add-ons Release Notes, 2026-10-30 확인, 페이지 표기 Last Updated October 26, 2026). 판 호환은 이 문서에서 정리하지 않는다. [공식 호환 매트릭스](https://interopmatrix.broadcom.com/)와 릴리스 노트를 직접 볼 것.
+> 기준 판: ~~VKS Add-ons `3.8.0+20261021` (9.1 VKS Add-ons Release Notes, 2026-10-30 확인, 페이지 표기 Last Updated October 26, 2026)~~ → VKS Add-ons `3.8.0+20261118` (같은 릴리스 노트, 2026-12-08 확인, 페이지 표기 Last Updated November 25, 2026. 9.2 릴리스 노트 주소는 404). 판 호환은 이 문서에서 정리하지 않는다. [공식 호환 매트릭스](https://interopmatrix.broadcom.com/)와 릴리스 노트를 직접 볼 것.
 
 ExternalDNS 는 클러스터 안의 Service·Ingress·HTTPProxy 에 적힌 호스트 이름을 읽어 바깥 DNS 서버에 A·CNAME 레코드를 대신 만들어 준다. [02절](02-contour.md)에서 Contour 로 외부 IP 를 받았다면, 그 IP 에 이름을 붙이는 일이 이 절이다.
 
@@ -34,7 +34,10 @@ flowchart LR
 - [근거] 그런데 같은 9.0 문서 세트의 Install ExternalDNS Package 는 「RFC2136 호환 DNS 서버(BIND 등)로 검증했다」고 하나만 적는다. (Install ExternalDNS Package, 9.0)
 - [추론] 온프레미스 VKS 에서 가장 흔한 조합은 사내 BIND 같은 RFC2136 서버다. 아래 실습도 RFC2136 기준이다. Route 53·Azure DNS 를 쓸 땐 참조 문서의 검증 범위가 설치 문서보다 넓게 적혀 있다는 점을 알고, 지원 범위를 공식 지원 창구로 한 번 더 확인한다.
 
-### 판과 지원 등급 (3.8.0+20261021 기준)
+### 판과 지원 등급 (~~3.8.0+20261021~~ → 3.8.0+20261118 기준)
+
+- [근거] 3.8.0+20261118 지원 표에서 External DNS 는 **`0.22.0+vmware.2-vks.1` 한 판**이고 등급은 그대로 **Product**, VKr 1.37~1.33 다섯 칸이 모두 Yes 다. What's New 의 설명은 「Go dependencies and base images bump up for vulnerability Fixing」 한 줄이고, 업그레이드 경로는 `0.21.0+vmware.3-vks.1` 과 `0.22.0+vmware.1-vks.1` 두 판에서만 「Smooth upgrade」로 적혔다. 이 판에는 「tested against Kubernetes」 같은 시험 범위 문장이 없다. (9.1 VKS Add-ons Release Notes, Last Updated November 25, 2026, 2026-12-08 확인)
+- [추론] 업스트림 판(0.22.0)은 그대로이고 VMware 빌드 번호만 올랐으므로 이 절의 values·실습은 바뀌지 않는다. 다만 20261021 판에 적혀 있던 0.18.0·0.20.0·0.21.0+vmware.1·2 에서 바로 올라가는 경로가 20261118 문구에는 없다. 그 판들에서 한 번에 올라가도 되는지는 공개 문서로 알 수 없으니, 올리기 전에 릴리스 노트의 업그레이드 경로를 다시 본다.
 
 - [근거] 3.8.0+20261021 지원 표에서 External DNS 는 **`0.22.0+vmware.1-vks.1` 한 판**이고 등급은 **Product** 다. VKr 과의 짝은 [공식 호환 매트릭스](https://interopmatrix.broadcom.com/)로 확인한다. 0.18.0+vmware.2, 0.20.0+vmware.1·2, 0.21.0+vmware.1·2·3 에서 매끄럽게 올라간다고 적혀 있다. 이 판의 변경 내용은 업스트림 릴리스 노트 링크뿐이다. (9.1 VKS Add-ons Release Notes, 2026-10-30 확인)
 - [근거] Product 등급은 Broadcom 이 배포·생명주기뿐 아니라 **런타임 문제 해결까지** 지원한다. 단 범위는 Broadcom 공식 문서에 실린 설정값까지다. (같은 출처의 Support Tiers) 02절의 Contour(Ecosystem)와 다르다.
@@ -49,6 +52,7 @@ flowchart LR
 | 3.7.0+20260723 | 0.21.0+vmware.2-vks.1 | TSIG 알고리즘 목록에서 HMAC-SHA1 제거, `rfc2136.tsigSecret` 값 도입 |
 | 3.7.0+20260827 | 0.21.0+vmware.3-vks.1 | (설명 없음) |
 | 3.8.0+20261021 | 0.22.0+vmware.1-vks.1 | (설명 없음, 업스트림 노트 링크) |
+| 3.8.0+20261118 | 0.22.0+vmware.2-vks.1 | Go 의존성·베이스 이미지 취약점 갱신. 업그레이드 경로는 0.21.0+vmware.3·0.22.0+vmware.1 에서만 적힘 |
 
 ### 0.22.0 으로 올릴 때 업스트림이 경고한 두 가지
 
@@ -314,7 +318,8 @@ dig +short TXT external-dns-echo-lb.<DNS-ZONE> @<DNS-서버-주소>   # 소유�
 3. [근거] TSIG 비밀값을 Secret+환경변수로 넣는 `rfc2136.tsigSecret` 은 VKS 패키지의 값이다(0.21.0+). (Package Reference) [추론] 업스트림 차트에서는 직접 Secret 을 만들고 `env` 로 `EXTERNAL_DNS_RFC2136_TSIG_SECRET` 을 넣어 같은 효과를 낸다.
 4. [근거] VKS 패키지는 네임스페이스 LimitRange(`nsLimitRange`)와, Kubernetes 1.34 이상에서 기본 `vmware-system-important` priority class 를 붙인다. (Package Reference)
 5. [근거] ExternalDNS 는 Product 등급이라 런타임 문제까지 Broadcom 이 지원한다. 단 공식 문서에 실린 인자·값까지다. (9.1 Release Notes 의 Support Tiers)
-6. [추론] 업스트림 판이 VKS 판보다 앞서 간다. 2026-10-30 현재 업스트림 최신 정식판은 v0.24.0(2026-10-23)이고 VKS 3.8.0 은 0.22.0 이다. 업스트림 문서는 `latest` 가 아니라 **VKS 가 쓰는 판의 태그**(예: v0.22.0)로 읽는다. 예: `--rfc2136-axfr` 는 v0.22.0 에서 처음 생겼다. (GitHub releases, 2026-10-30 확인)
+6. [추론] 업스트림 판이 VKS 판보다 앞서 간다. 2026-10-30 현재 업스트림 최신 정식판은 v0.24.0(2026-10-23)이고 VKS 3.8.0 은 0.22.0 이다. 업스트림 문서는 `latest` 가 아니라 **VKS 가 쓰는 판의 태그**(예: v0.22.0)로 읽는다. 예: `--rfc2136-axfr` 는 v0.22.0 에서 처음 생겼다. (GitHub releases, 2026-10-30 확인) → [근거] 2026-12-08 에도 업스트림 최신 정식판은 v0.24.0 이고(v0.23.1 은 「Not released.」라고만 적힌 Pre-release), VKS 3.8.0+20261118 은 여전히 0.22.0 이다. (GitHub releases, 9.1 릴리스 노트, 2026-12-08 확인)
+7. [근거] 0.22.0 뒤 업스트림 두 판이 「업그레이드 전 조치 필요」로 적은 것(VKS 가 쓰는 0.22.0 보다 뒤 판의 변경): v0.23.0 은 옛 접두어 어노테이션을 함께 읽는 이행용 플래그 `--enable-legacy-annotation-prefix` 를 더했고, `crd` 레지스트리 저장 위치를 바꿔 `--crd-registry-namespace` 를 두었고, 트리 안의 Gandi 제공자를 뺐다. v0.24.0 은 `DNSEndpoint`·`DNSRecord` CRD 를 승인 단계에서 검증하고, `gateway-tcproute` 소스가 Gateway API CRD v1.6.0 이상을 요구한다. (v0.23.0·v0.24.0 릴리스 노트, 2026-12-08 확인) [추론] 업스트림 차트(`latest`)로 연습한 values 를 VKS 로 옮길 때 이 플래그들이 섞여 들어오기 쉽다. 아래 「흔한 실수」 10번을 본다.
 
 ## 5. 흔한 실수
 
@@ -327,6 +332,7 @@ dig +short TXT external-dns-echo-lb.<DNS-ZONE> @<DNS-서버-주소>   # 소유�
 7. **Contour 없이 `--source=contour-httpproxy` 를 넣기.** [근거] 이 소스는 Contour 패키지가 먼저 깔려 있어야 한다.
 8. **레거시 설치 문서의 PSP 라벨을 Pod 쪽 설정으로 읽기.** [근거] 문서는 `external-dns-ns` 에 `pod-security.kubernetes.io/enforce=privileged` 를 붙이는데, 같은 문서의 출력에서 `external-dns-ns` 에는 리소스가 없고 Pod 는 `tanzu-system-service-discovery` 에 뜬다. [추론] 이 라벨은 Pod 가 뜨는 네임스페이스에는 닿지 않는다. Pod 가 PSA 로 막히면 `tanzu-system-service-discovery` 의 라벨을 본다.
 9. **참조 문서의 이미지 태그를 판으로 읽기.** [근거] 설정표의 `externalDns.image.tag` 기본값은 `v0.18.1_vmware.1` 로 적혀 있다(2026-10-30 확인, Last Updated October 6, 2026). [추론] 지원 표의 판(3.8.0 은 0.22.0)과 맞지 않는 옛 값이다. 실제 판은 `vcf addon install list` 의 ADDONRELEASENAME 으로 본다.
+10. **업스트림 `latest` 문서의 `--enable-legacy-annotation-prefix` 를 VKS 0.22.0 values 에 넣기.** [근거] 이 플래그는 v0.23.0 에서 처음 생겼고 v0.22.0 `docs/flags.md` 에는 없다. v0.22.0 은 kingpin 으로 인자를 읽고, `controller/execute.go` 는 인자 해석이 실패하면 `log.Fatalf("flag parsing error: %v", err)` 로 끝난다. (각 태그의 `docs/flags.md`·`go.mod`·`controller/execute.go`, 2026-12-08 확인) [추론] 그래서 이 인자를 `deployment.args` 에 넣으면 Pod 가 시작하자마자 죽어 CrashLoopBackOff 가 된다. VMware 빌드가 이 플래그를 따로 넣었는지는 공개 문서로 알 수 없으니, VKS 0.22.0 에서는 0.22.0 방식대로 `--annotation-prefix` 로 옛 접두어를 고른다. 클러스터에서 확인하지는 않았다.
 
 ## 6. 확인 문제
 
@@ -336,7 +342,7 @@ dig +short TXT external-dns-echo-lb.<DNS-ZONE> @<DNS-서버-주소>   # 소유�
 `deployment.args` 의 `--rfc2136-tsig-secret=` 인자와, 0.21.0 부터 생긴 `rfc2136.tsigSecret` 값이다. 뒤쪽은 패키지가 Secret 을 만들어 `EXTERNAL_DNS_RFC2136_TSIG_SECRET` 환경변수로 넣으므로 Pod 스펙·`/proc/<pid>/cmdline`·감사 로그·GitOps 리포에 키가 남지 않는다. 둘을 함께 쓰면 안 된다. [근거] ExternalDNS Package Reference.
 </details>
 
-2. 0.21.x 를 쓰던 클러스터를 3.8.0+20261021 의 0.22.0 으로 올리기 전에 values 에 무엇을 확인해야 하는가? 두 가지.
+2. 0.21.x 를 쓰던 클러스터를 3.8.0+20261021 의 0.22.0(→ 3.8.0+20261118 에서는 `0.22.0+vmware.2-vks.1`, 업스트림 판은 같음)으로 올리기 전에 values 에 무엇을 확인해야 하는가? 두 가지.
 <details><summary>답</summary>
 
 `--policy` 를 직접 적는다(업스트림 0.22.0 은 기본값이 없다). 어노테이션 접두어가 `external-dns.kubernetes.io/` 로 바뀌었으니 옛 `external-dns.alpha.kubernetes.io/` 어노테이션을 옮기거나 `--annotation-prefix=external-dns.alpha.kubernetes.io/` 를 준다. 그리고 `--dry-run` 으로 먼저 본다. [근거] 업스트림 v0.22.0 릴리스 노트, [추론] VMware 빌드도 같다고 보고 대비.
@@ -350,7 +356,7 @@ ExternalDNS 는 Product, Contour 는 Ecosystem 이다. Product 는 배포·생�
 
 ## 7. 출처 (모두 2026-10-30 확인)
 
-- VKS Add-ons Release Notes (9.1, Last Updated October 26, 2026): <https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-1/release-notes/vks-addons-release-notes.html>
+- VKS Add-ons Release Notes (9.1, ~~Last Updated October 26, 2026~~ → Last Updated November 25, 2026, 2026-12-08 확인): <https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-1/release-notes/vks-addons-release-notes.html>
 - Install ExternalDNS (9.0, Last Updated October 6, 2026): <https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-0/managing-vsphere-kuberenetes-service-clusters-and-workloads/installing-standard-packages-on-tkg-service-clusters/installing-standard-packages-on-tkg-cluster-using-tkr-for-vsphere-8-x/install-externaldns.html>
 - Install ExternalDNS Package (9.0): <https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-0/managing-vsphere-kuberenetes-service-clusters-and-workloads/installing-standard-packages-on-tkg-service-clusters/installing-standard-packages-on-tkg-cluster-using-tkr-for-vsphere-8-x/install-externaldns/install-externaldns.html>
 - Install ExternalDNS Addon Using VCF CLI (9.0): <https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-0/managing-vsphere-kuberenetes-service-clusters-and-workloads/installing-standard-packages-on-tkg-service-clusters/installing-standard-packages-on-tkg-cluster-using-tkr-for-vsphere-8-x/install-externaldns/install-externaldns-addon.html>
@@ -358,6 +364,9 @@ ExternalDNS 는 Product, Contour 는 Ecosystem 이다. Product 는 배포·생�
 - ExternalDNS Package Reference (9.0, Last Updated October 6, 2026): <https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-0/managing-vsphere-kuberenetes-service-clusters-and-workloads/installing-standard-packages-on-tkg-service-clusters/standard-package-reference/externaldns-package-reference.html>
 - ExternalDNS v0.22.0 릴리스 노트: <https://github.com/kubernetes-sigs/external-dns/releases/tag/v0.22.0>
 - ExternalDNS 릴리스 목록: <https://github.com/kubernetes-sigs/external-dns/releases>
+- ExternalDNS v0.23.0·v0.24.0 릴리스 노트 (2026-12-08 확인): <https://github.com/kubernetes-sigs/external-dns/releases/tag/v0.23.0>, <https://github.com/kubernetes-sigs/external-dns/releases/tag/v0.24.0>
+- 플래그 문서 대조(v0.22.0 에는 `--enable-legacy-annotation-prefix` 없음, v0.23.0 에는 있음) (2026-12-08 확인): <https://github.com/kubernetes-sigs/external-dns/blob/v0.23.0/docs/flags.md>
+- 인자 해석 실패 처리 (v0.22.0, 2026-12-08 확인): <https://github.com/kubernetes-sigs/external-dns/blob/v0.22.0/controller/execute.go>
 - ExternalDNS 플래그(v0.22.0): <https://github.com/kubernetes-sigs/external-dns/blob/v0.22.0/docs/flags.md>
 - RFC2136 튜토리얼: <https://github.com/kubernetes-sigs/external-dns/blob/master/docs/tutorials/rfc2136.md>
 - 어노테이션 접두어 소스: <https://github.com/kubernetes-sigs/external-dns/blob/v0.22.0/source/annotations/annotations.go>
