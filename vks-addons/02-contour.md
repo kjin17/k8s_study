@@ -2,7 +2,7 @@
 
 > 커리큘럼: [CURRICULUM.md](CURRICULUM.md) · 앞 절: [01. Cert Manager](01-cert-manager.md) · 작성 2026-10-30
 > 등급: **[근거]** 출처에 그대로 있는 것, **[추론]** 여러 출처를 엮어 직접 내린 결론.
-> 기준 판: VKS Add-ons `3.8.0+20261021` (9.1 VKS Add-ons Release Notes, 2026-10-30 확인, 페이지 표기 Last Updated October 26, 2026). 판 호환은 이 문서에서 정리하지 않는다. [공식 호환 매트릭스](https://interopmatrix.broadcom.com/)와 릴리스 노트를 직접 볼 것.
+> 기준 판: ~~VKS Add-ons `3.8.0+20261021` (9.1 VKS Add-ons Release Notes, 2026-10-30 확인, 페이지 표기 Last Updated October 26, 2026)~~ → VKS Add-ons `3.8.0+20261118` (9.1 VKS Add-ons Release Notes, 2026-12-08 확인, 페이지 표기 Last Updated November 25, 2026). 바뀐 곳은 1절 「판과 지원 등급」, 5절 10번, 6절 2번, 7절 출처뿐이고, 설치 경로와 values 는 다시 확인하지 않았다. 판 호환은 이 문서에서 정리하지 않는다. [공식 호환 매트릭스](https://interopmatrix.broadcom.com/)와 릴리스 노트를 직접 볼 것.
 
 Contour 는 클러스터 밖에서 들어오는 HTTP(S) 트래픽을 받아 Service 로 나눠 주는 인그레스 컨트롤러다. VKS 애드온 가운데 cert-manager 다음으로 깔고, ExternalDNS·Harbor 같은 애드온이 그 위에 올라간다.
 
@@ -35,7 +35,16 @@ flowchart LR
   E2 --> S
 ```
 
-### 판과 지원 등급 (3.8.0+20261021 기준)
+### 판과 지원 등급 (~~3.8.0+20261021~~ → 3.8.0+20261118 기준, 2026-12-08 고침)
+
+- [근거] 3.8.0+20261118 지원 표에 Contour 는 여전히 **Ecosystem** 등급의 **`1.33.8+vmware.1-vks.1` 한 판**이고, VKr 1.37·1.36·1.35·1.34·1.33 칸이 모두 Yes 다. What's New 의 설명은 「Go dependencies and base images bump up for vulnerability Fixing」 한 줄이고, System Requirements 는 「Contour 1.33.8+vmware.1-vks.1 is tested against Kubernetes 1.33 through 1.37」이다. (9.1 VKS Add-ons Release Notes, Last Updated November 25, 2026, 2026-12-08 확인)
+- [근거] 같은 판의 업그레이드 경로에는 1.32.0+vmware.1-vks.1, 1.33.0+vmware.2, 1.33.1·1.33.2·1.33.4+vmware.1, 1.33.5+vmware.1·vmware.2 와 함께 **`1.33.7+vmware.2-vks.1`** 이 적혀 있다. 이 페이지의 어느 지원 표에도 `1.33.7+vmware.2` 판은 없고, 3.8.0+20261021 표의 판은 `1.33.7+vmware.1-vks.1` 이다. (같은 출처) [추론] 오타이거나 공개 노트에 안 실린 중간 빌드일 수 있다. 3.8.0+20261021 의 `vmware.1` 에서 올라가는 경로가 문구로는 빠져 있으니, 업그레이드 전에 `vcf addon available list contour` 로 실제 경로를 확인한다.
+- [근거] 업스트림 v1.33.8(2026-10-31)은 보안 권고 세 건을 고친 판이다. GHSA-g6qh-g3pq-5cpm(High, CVSS 7.4, v1.26.0 이상 영향)은 루트 HTTPProxy 가 경로 접두어로 넘긴 자식 HTTPProxy 가 정규식의 `|` 로 그 접두어 밖 요청까지 받는 문제, GHSA-899w-6852-7fr3(Medium, 6.5, v1.13.0 이상)은 `backend.resource` 를 쓰는 Ingress 하나로 Contour 가 nil 포인터 패닉으로 CrashLoopBackOff 에 빠지는 문제, GHSA-9x3c-68m7-f3x4(Medium, 6.4, v1.23.0 이상)는 같은 JWKS 호스트를 쓰는 HTTPProxy 끼리 `validation`·포트·`dnsLookupFamily` 설정이 fqdn 알파벳 순서상 첫 HTTPProxy 것으로 덮이는 문제다. 세 건 모두 고친 판은 v1.33.8 이다. 그 밖에 Envoy v1.38.9·Go 1.26.10 으로 올렸다. (GitHub projectcontour/contour v1.33.8 릴리스와 세 보안 권고, 2026-12-08 확인)
+- [근거] 업스트림 호환 표에서 1.33.8 은 Envoy 1.38.9 와 함께 **Kubernetes 1.37·1.36·1.35 에서** 시험됐다. 1.33.7 까지는 1.34·1.33·1.32 였다. (Contour Compatibility Matrix·v1.33.8 릴리스 노트, 2026-12-08 확인)
+- [추론] 아래 1.33.7 줄에서 적은 빈틈의 방향이 뒤집혔다. 이제 VKr 1.35~1.37 조합은 업스트림 CI 가 시험했고, **VKr 1.34·1.33 조합이 Broadcom 시험(「1.33 through 1.37」)만 거친 쪽**이다. Ecosystem 등급이라 그 조합의 런타임 버그는 여전히 업스트림에 기대야 한다.
+- [추론] 판 꼬리만 바뀐 것처럼 보여도 업스트림 쪽은 보안 수정이다. 특히 GHSA-899w 는 Ingress 를 만들 수 있는 사용자 누구나 인그레스 제어면을 멈출 수 있는 문제라, 여러 팀이 한 클러스터를 나눠 쓰면 미룰 이유가 적다. VKS 이미지가 업스트림 v1.33.8 코드를 그대로 담았는지는 패키지 이미지를 받아 보지 않아 확인하지 않았다.
+
+아래 줄들은 3.8.0+20261021 기준으로 처음 적은 내용이다.
 
 - [근거] 3.8.0+20261021 지원 표에 Contour 는 **`1.33.7+vmware.1-vks.1` 한 판**이고, 등급은 **Ecosystem** 이다. VKr 과의 짝은 [공식 호환 매트릭스](https://interopmatrix.broadcom.com/)로 확인한다. 업그레이드는 1.32.0+vmware.1-vks.1 과 1.33.0·1.33.1·1.33.2·1.33.4·1.33.5 계열에서 매끄럽게 올라간다고 적혀 있다. 이 판에서 바뀐 것은 Go 의존성과 베이스 이미지 취약점 수정이다. (9.1 VKS Add-ons Release Notes, 2026-10-30 확인)
 - [근거] Ecosystem 등급의 뜻: Broadcom 이 큐레이션해 VKS 기반 호환성만 검증한 오픈소스 패키지다. Broadcom 지원은 **패키징·서명·생명주기(설치·업그레이드) 문제까지**이고, 런타임 버그·보안 패치·기능 요청은 업스트림 커뮤니티가 다룬다. (같은 출처의 VKS Add-ons Support Tiers)
@@ -345,6 +354,7 @@ kubectl describe gateway contour-gateway -n tanzu-system-ingress
 7. **AddonConfig 와 AddonInstall 이름 순서를 같게 짓기.** [근거] Contour kubectl 문서는 AddonConfig 를 `<클러스터>-<애드온>`(`wl-antrea-contour`), AddonInstall 을 `<애드온>-<클러스터>`(`contour-wl-antrea`)로 짓는다. AddonConfig 이름 규칙만 「must」로 적혀 있다. [추론] 01절의 cert-manager kubectl 문서는 AddonInstall 도 `<클러스터>-<애드온>` 으로 지었으니, 지울 때는 `kubectl get addoninstall -n <ns>` 로 실제 이름을 확인한다.
 8. **GRPCRoute 를 켜고 gateway-api 판을 안 보기.** [근거] `contour.disableGRPCRoutes: false` 는 클러스터의 gateway-api 패키지가 v1.2.0 이상이어야 한다.
 9. **Ecosystem 등급인데 런타임 장애를 Broadcom 지원으로 풀려고 하기.** [근거] Ecosystem 은 패키징·서명·생명주기까지만 Broadcom 이 받는다. [추론] 운영 중 장애 대비책(업스트림 이슈 추적, 대체 인그레스)은 따로 마련해 둔다.
+10. **1.33.7 이하에서 resource backend Ingress 를 그대로 두기.** [근거] GHSA-899w-6852-7fr3 은 `spec.defaultBackend.resource` 나 `spec.rules[].http.paths[].backend.resource` 를 쓴 Ingress 하나로 Contour 가 CrashLoopBackOff 에 빠지는 문제다. 그동안 Envoy 는 기존 라우트를 유지하지만 새 설정을 못 받고, 새로 뜬 Envoy Pod 는 트래픽을 받지 못한다. 권고가 적은 우회책은 그런 Ingress 를 지우고, Ingress 생성 권한을 줄이거나 ValidatingAdmissionPolicy 로 `backend.service` 없는 Ingress 를 막는 것이다. 권고에 실린 점검 명령은 `kubectl get ingress -A -o json | jq -r '.items[] | select(any(.spec | ..; .resource? != null)) | "\(.metadata.namespace)/\(.metadata.name)"'` 다. (GHSA-899w-6852-7fr3, 2026-12-08 확인) [추론] 근본 해결은 `1.33.8+vmware.1-vks.1` 로 올리는 것이다(1절, 2026-12-08 더함).
 
 ## 6. 확인 문제
 
@@ -354,10 +364,10 @@ kubectl describe gateway contour-gateway -n tanzu-system-ingress
 Envoy 는 DaemonSet(노드마다 하나), Contour 는 Deployment(2개). Envoy Pod 안에 envoy 컨테이너와 shutdown-manager 컨테이너가 함께 있어 2/2 다. [근거] Contour Package Reference 의 구성 요소 표와 `envoy.workload.resources.shutdownManager.*` 키, 설치 문서의 기대 출력.
 </details>
 
-2. 3.8.0+20261021 의 Contour 판과 지원 등급은 무엇이고, 그 등급에서 런타임 버그가 나면 누가 고치는가?
+2. ~~3.8.0+20261021~~ → 3.8.0+20261118 의 Contour 판과 지원 등급은 무엇이고, 그 등급에서 런타임 버그가 나면 누가 고치는가?
 <details><summary>답</summary>
 
-`1.33.7+vmware.1-vks.1`, Ecosystem 등급. Broadcom 지원은 패키징·서명·생명주기까지이고 런타임 버그와 보안 패치는 업스트림 커뮤니티 몫이다. [근거] 9.1 VKS Add-ons Release Notes.
+~~`1.33.7+vmware.1-vks.1`~~ → `1.33.8+vmware.1-vks.1`(2026-12-08 고침), Ecosystem 등급. Broadcom 지원은 패키징·서명·생명주기까지이고 런타임 버그와 보안 패치는 업스트림 커뮤니티 몫이다. [근거] 9.1 VKS Add-ons Release Notes.
 </details>
 
 3. Gateway API 로 Contour 를 쓸 때 VKS 패키지가 업스트림 설치와 다르게 묶어 둔 제약 두 가지는?
@@ -366,16 +376,20 @@ Envoy 는 DaemonSet(노드마다 하나), Contour 는 Deployment(2개). Envoy Po
 정적 프로비저닝 방식으로만 설정되고, 리스너 포트는 80(HTTP)과 443(HTTPS) 두 개까지만 지원한다. 그래서 Gateway 를 쓰면서 TLS Ingress 도 받으려면 Gateway 에 http·https 리스너를 둘 다 둔다. [근거] Contour Package Reference 의 Gateway API support 절.
 </details>
 
-## 7. 출처 (모두 2026-10-30 확인)
+## 7. 출처 (모두 2026-10-30 확인, 아래 「2026-12-08」 표시는 그날 다시 확인)
 
-- VKS Add-ons Release Notes (9.1, Last Updated October 26, 2026): <https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-1/release-notes/vks-addons-release-notes.html>
+- VKS Add-ons Release Notes (9.1, ~~Last Updated October 26, 2026~~ → Last Updated November 25, 2026, 2026-12-08): <https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-1/release-notes/vks-addons-release-notes.html>
 - Install Contour (9.0, Last Updated October 6, 2026): <https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-0/managing-vsphere-kuberenetes-service-clusters-and-workloads/installing-standard-packages-on-tkg-service-clusters/installing-standard-packages-on-tkg-cluster-using-tkr-for-vsphere-8-x/install-contour-with-envoy(1).html>
 - Install Contour Package (9.0): <https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-0/managing-vsphere-kuberenetes-service-clusters-and-workloads/installing-standard-packages-on-tkg-service-clusters/installing-standard-packages-on-tkg-cluster-using-tkr-for-vsphere-8-x/install-contour-with-envoy(1)/install-contour-with-envoy.html>
 - Install Contour Addon using VCF CLI (9.0): <https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-0/managing-vsphere-kuberenetes-service-clusters-and-workloads/installing-standard-packages-on-tkg-service-clusters/installing-standard-packages-on-tkg-cluster-using-tkr-for-vsphere-8-x/install-contour-with-envoy(1)/install-contour-with-envoy-addon.html>
 - Install Contour Addon using Kubectl (9.0): <https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-0/managing-vsphere-kuberenetes-service-clusters-and-workloads/installing-standard-packages-on-tkg-service-clusters/installing-standard-packages-on-tkg-cluster-using-tkr-for-vsphere-8-x/install-contour-with-envoy(1)/install-contour-addon-using-kubectl.html>
 - Contour Package Reference (9.0): <https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-0/managing-vsphere-kuberenetes-service-clusters-and-workloads/installing-standard-packages-on-tkg-service-clusters/standard-package-reference/contour-package-reference.html>
-- Contour Compatibility Matrix: <https://projectcontour.io/resources/compatibility-matrix/>
+- Contour Compatibility Matrix (2026-12-08): <https://projectcontour.io/resources/compatibility-matrix/>
 - Contour 릴리스 목록: <https://github.com/projectcontour/contour/releases>
+- Contour v1.33.8 릴리스 (2026-12-08): <https://github.com/projectcontour/contour/releases/tag/v1.33.8>
+- GHSA-g6qh-g3pq-5cpm (2026-12-08): <https://github.com/projectcontour/contour/security/advisories/GHSA-g6qh-g3pq-5cpm>
+- GHSA-899w-6852-7fr3 (2026-12-08): <https://github.com/projectcontour/contour/security/advisories/GHSA-899w-6852-7fr3>
+- GHSA-9x3c-68m7-f3x4 (2026-12-08): <https://github.com/projectcontour/contour/security/advisories/GHSA-9x3c-68m7-f3x4>
 - Contour 설정 파일: <https://projectcontour.io/docs/1.33/configuration/#configuration-file>
 - Contour HTTPProxy: <https://projectcontour.io/docs/1.33/config/fundamentals/>
 - Gateway API HTTP routing: <https://gateway-api.sigs.k8s.io/guides/http-routing/>
