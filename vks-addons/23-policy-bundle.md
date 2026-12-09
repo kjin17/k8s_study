@@ -11,7 +11,7 @@ Policy Bundle 은 정책 엔진이 아니라 **정책 내용물**이다. 엔진�
 1. **values 없이 깔아도 NSA/CISA 프로필의 Constraint 19개가 `warn` 으로 바로 걸린다.** 막지는 않지만 위반 경고와 감사(audit) 기록이 쌓이기 시작한다(2.2).
 2. **`exemptions` 의 `namespaceSelector`·`labelSelector` 는 이름과 달리 Gatekeeper `match` 의 「포함」 조건으로 들어간다.** `matchLabels` 로 「면제할 네임스페이스」를 적으면 오히려 그 네임스페이스에만 정책이 걸린다(2.4, 6절 1번). 공식 Add-on Reference 는 이 셀렉터를 「면제」로 설명하고 예시도 그렇게 적는다. 문서와 렌더링 결과가 어긋난다(2026-11-19 확인).
 3. **Pod 대상 Constraint 는 Pod 를 볼 뿐 Deployment 를 보지 않는다.** `deny` 로 올리면 `kubectl apply` 는 성공하고 ReplicaSet 이 Pod 를 못 만드는 모양으로 실패가 드러난다(6절 3번).
-4. **면제 네임스페이스 31개는 패키지에 박혀 있어 values 로 뺄 수 없다.** 반대로 이 목록에 없는 애드온 네임스페이스(예: 14절 Vault Injector 의 기본 `vks-vault-injector`)는 정책을 받는다(2.3).
+4. **면제 네임스페이스 31개(3.8.0+20261021 판, 3.8.0+20261118 판은 37개)는 패키지에 박혀 있어 values 로 뺄 수 없다.** 반대로 이 목록에 없는 애드온 네임스페이스(예: 14절 Vault Injector 의 기본 `vks-vault-injector`)는 정책을 받는다(2.3).
 5. **레거시 경로와 Add-on 경로에서 `profiles: []` 의 뜻이 다르다.** 레거시는 Constraint 0개, Add-on 경로는 스키마가 막고 출력 템플릿이 NSA 프로필로 되돌린다(3.1).
 
 [근거] 이 절의 렌더링 결과는 공개 저장소(`3.8.0-20261021/vks-addons`)의 Policy Bundle 패키지 원본과 bundle(`@sha256:c285b5f9…`), 비교용 `3.7.0-20260924/vks-addons` 의 앞 판 bundle(`@sha256:303fea77…`)을 익명으로 받아 ytt v0.55.4 로 직접 돌린 것이다(2026-11-17). **VKS 클러스터에 설치해 Gatekeeper 가 실제로 경고·거절하는 것은 보지 못했다.** 4.3~4.5 의 클러스터 쪽 명령과 기대 출력은 렌더링·Gatekeeper 문서에서 읽은 것이고 실측이 아니다.
@@ -59,6 +59,9 @@ flowchart LR
 | 3.7.0+20260827 | `0.2.0+vmware.1-vks.1` | CIS Kubernetes Benchmark v1.12(5.2절, Pod Security Standards) 프로필 추가. 단독으로도, NSA/CISA 와 함께도 켤 수 있음. 0.1.0 에서 바로 올림 |
 | 3.7.0+20260924 | `0.2.0+vmware.1-vks.2` | 버그 수정: Gatekeeper 와 Policy Bundle 이 함께 깔린 클러스터에서 CEL 기반 정책이 업그레이드를 막던 권한 문제(같은 판 Gatekeeper `3.23.0+vmware.2-vks.1` 에도 같은 문구) |
 | 3.8.0+20261021 | `0.2.0+vmware.1-vks.3` | What's New 표에는 없고 지원 표에만 판이 바뀌어 있다 |
+| 3.8.0+20261118 | `0.2.0+vmware.1-vks.4` | (패키지 원본에서 확인, 릴리스 노트 문구는 대조 안 함) 면제 목록에 `vmware-vks-*` 와 cilium 계열 5개 추가(2.3) |
+
+- [근거] 3.8.0+20261118 행은 릴리스 노트가 아니라 그 판 저장소를 받아 본 값이다(`packages/policy-bundle.kubernetes.vmware.com/0.2.0+vmware.1-vks.4.yml`, 2026-12-01). vks.3 과 vks.4 bundle 의 차이는 `config/lib/exemptions.lib.yaml` 한 파일뿐이다(`diff -rq`).
 
 - [근거] vks.2 → vks.3 의 실제 차이는 두 bundle 을 받아 비교해서 찾았다(2026-11-17). 면제 네임스페이스에 `tekton-operator`·`tekton-pipelines`·`calico-system`·`tigera-*`·`external-secrets` 가 더해졌고, configure-to-activate 정책의 켜짐 판단이 「블록이 있으면」에서 「필수 목록이 비어 있지 않으면」으로 바뀌었으며(주석: AddonConfig 전달 과정이 빈 목록을 `{}` 로 채워 보낸다), `exemptImages` 비교가 대소문자를 가리지 않게 바뀌었다. (`lib/exemptions.lib.yaml`, `lib/exempt_container.star` diff)
 - [추론] 그래서 3.7.0+20260924 이하의 vks.2 에서는 Add-on 경로로 정책 묶음을 설정할 때 `policyParameters` 를 안 적은 정책이 켜질 수 있었다고 읽힌다. 릴리스 노트에는 이 변경이 없다. 클러스터에서 재현하지는 않았다.
@@ -124,7 +127,7 @@ flowchart LR
 
 ### 2.3 면제 네임스페이스 (values 로 뺄 수 없음)
 
-[근거] 모든 Constraint 의 `match.excludedNamespaces` 맨 앞에 아래 31개가 붙는다. 주석은 「AddonConfig 로 실수로 지우지 못하게, 누가 Constraint 를 손으로 고쳐도 kapp 조정이 되살리게 여기에 박는다」고 적는다. (`lib/exemptions.lib.yaml` `PLATFORM_NAMESPACES`)
+[근거] 모든 Constraint 의 `match.excludedNamespaces` 맨 앞에 아래 31개(3.8.0+20261021 판)가 붙는다. 주석은 「AddonConfig 로 실수로 지우지 못하게, 누가 Constraint 를 손으로 고쳐도 kapp 조정이 되살리게 여기에 박는다」고 적는다. (`lib/exemptions.lib.yaml` `PLATFORM_NAMESPACES`)
 
 ```text
 kube-system  tkg-system  gatekeeper-system  pinniped-concierge  secretgen-controller
@@ -135,10 +138,11 @@ tekton-operator  tekton-pipelines  headlamp  istio-ingress  istio-egress  wherea
 multus-cni  gpu-operator  nfs-client  calico-system  tigera-*  external-secrets
 ```
 
+- [근거] 3.8.0+20261118 판(`0.2.0+vmware.1-vks.4`, bundle `@sha256:6a8452a9…`)에서는 37개다. 위 31개에 `vmware-vks-*`·`cilium-system`·`cilium-secrets`·`tetragon`·`cilium-spire`·`cilium-test` 가 더해졌다. (두 판 `lib/exemptions.lib.yaml` diff, 2026-12-01. 이 판은 ytt 렌더링 없이 lib 파일만 셌다)
 - [근거] 주석은 「Gatekeeper v3.9.0 부터 `excludedNamespaces` 가 앞뒤 `*` 글롭을 받는다」고 적는다. (같은 파일)
-- [근거] Gatekeeper 애드온 자체도 `controllerManager.exemptNamespaces` 23개와 접두어 `vmware-system-`·`tanzu-system-`·`tigera-` 를 웹훅에서 아예 건너뛴다(12절 2.2). 두 목록은 같은 계열이지만 별개로 관리된다. (3.8.0+20261021 Gatekeeper bundle `values/use-tag-values.yaml`)
+- [근거] Gatekeeper 애드온 자체도 `controllerManager.exemptNamespaces` 23개와 접두어 `vmware-system-`·`tanzu-system-`·`tigera-` 를 웹훅에서 아예 건너뛴다(12절 2.2). 두 목록은 같은 계열이지만 별개로 관리된다. (3.8.0+20261021 Gatekeeper bundle `values/use-tag-values.yaml`) 3.8.0+20261118 판 Gatekeeper(`3.23.1+vmware.1-vks.3`)는 28개와 접두어 4개(`vmware-vks-` 추가)다(12절 2.2).
 - [근거] 설치 문서의 「System Namespaces Exclusion」은 목록 없이 「플랫폼·VKS 시스템 네임스페이스는 애드온이 모든 정책에서 늘 제외한다. 면제 계층으로 더한 네임스페이스는 그 층에서 제외된다」고만 적는다. Headlamp·Multus·Whereabouts·NFS Client 의 kubectl 설치 문서 넷이 「Policy-Bundle 이 Deny 모드이고 기본이 아닌 네임스페이스에 깔면 그 네임스페이스를 면제 목록에 넣으라」며 이 절을 가리킨다. (2026-11-19 확인) [추론] 문서가 말하는 「늘 제외하는 네임스페이스」가 위 31개다. 그러니 19~22절 애드온을 기본 네임스페이스가 아닌 곳에 깔면 `exemptions.global.namespaces` 에 더한다.
-- [추론] 이 문서의 다른 절에서 본 애드온 네임스페이스 가운데 14절 Vault Injector 의 기본 `vks-vault-injector` 는 두 목록 어디에도 없다. 이 네임스페이스는 PSA `privileged` 라벨을 받는다(14절). 그래서 `deny` 로 올린 뒤 인젝터 Pod 를 다시 띄우면 Pod 정책에 걸릴 수 있다. 실제로 걸리는지는 인젝터 Pod 명세와 대조해야 하며 시험하지 않았다. 해당하면 `exemptions.global.namespaces` 에 더한다.
+- [추론] 이 문서의 다른 절에서 본 애드온 네임스페이스 가운데 14절 Vault Injector 의 기본 `vks-vault-injector` 는 두 목록 어디에도 없다. 이 네임스페이스는 PSA `privileged` 라벨을 받는다(14절). 그래서 `deny` 로 올린 뒤 인젝터 Pod 를 다시 띄우면 Pod 정책에 걸릴 수 있다. 실제로 걸리는지는 인젝터 Pod 명세와 대조해야 하며 시험하지 않았다. 3.8.0+20261118 판의 두 목록에도 `vks-vault-injector` 는 없다([근거], 2026-12-01). 해당하면 `exemptions.global.namespaces` 에 더한다.
 
 ### 2.4 values: 세 층 면제 모델
 
@@ -353,7 +357,7 @@ kubectl -n vmware-system-tkg get secret wl-01-policy-bundle-data-values -o jsonp
 | 이름 | `K8sPSPPrivilegedContainer` 등 | `Vks` 접두어(`VksK8s…`). 사용자 템플릿과 충돌 방지(템플릿 설명) |
 | 엔진 | 템플릿에 따라 CEL + Rego 함께 | Rego 만(1절) |
 | 묶음 단위 | 없음. 정책마다 따로 | 프로필(`nsa-cisa-k8s-v1.2`, `cis-k8s-v1.12`) |
-| 시스템 면제 | 사용자가 직접 | 31개 고정 + 세 층 values(2.3, 2.4) |
+| 시스템 면제 | 사용자가 직접 | 31개 고정(3.8.0+20261118 은 37개) + 세 층 values(2.3, 2.4) |
 | 적용 순서 | 템플릿 → CRD 생성 대기 → Constraint 를 사용자가 맞춤 | kapp change-rule·자리표시 CRD 가 맞춤(2.1) |
 | 기본 동작 | Constraint 기본 `deny`(Gatekeeper 문서) | 패키지 기본 `warn` |
 
@@ -375,7 +379,7 @@ kubectl -n vmware-system-tkg get secret wl-01-policy-bundle-data-values -o jsonp
 8. **NSA 프로필이면 hostPID 도 막힌다고 생각한다.** [근거] `VksK8sPSPHostNamespace` 는 CIS 프로필에만 있다(2.2).
 9. **Add-on 경로에서 `profiles: []` 로 정책을 모두 끄려 한다.** [근거] ACD 스키마가 `minItems: 1` 이고 출력 템플릿이 빈 값을 NSA 로 바꾼다(3.1).
 10. **오타를 낸 values 가 적용됐다고 믿는다.** [근거] ytt 단계에서는 오타가 rc=0 으로 무시된다(2.4). 4.5 의 `-o jsonpath='{.spec.enforcementAction}'` 로 실제 값을 본다.
-11. **애드온 네임스페이스면 다 면제된다고 생각한다.** [근거] 면제 목록은 31개로 고정이고(2.3) [추론] `vks-vault-injector` 처럼 빠진 곳이 있다. 필요하면 `exemptions.global.namespaces` 에 더한다.
+11. **애드온 네임스페이스면 다 면제된다고 생각한다.** [근거] 면제 목록은 31개로 고정이고(3.8.0+20261021, 20261118 은 37개, 2.3) [추론] `vks-vault-injector` 처럼 빠진 곳이 있다. 필요하면 `exemptions.global.namespaces` 에 더한다.
 
 ---
 
@@ -400,6 +404,7 @@ kubectl -n vmware-system-tkg get secret wl-01-policy-bundle-data-values -o jsonp
 - VKS Add-ons Release Notes (VCF 9.1, Last Updated November 11, 2026): <https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-1/release-notes/vks-addons-release-notes.html>
 - VCF 블로그 「Simplify Kubernetes Security with the VMware vSphere Kubernetes Service Policy Bundle」(2026-08-04): <https://blogs.vmware.com/cloud-foundation/2026/08/04/simplify-kubernetes-security-with-the-vmware-vsphere-kubernetes-service-policy-bundle/>
 - 패키지 원본: `projects.packages.broadcom.com/vsphere/supervisor/vks-standard-packages/3.8.0-20261021/vks-addons:3.8.0-20261021` 의 `packages/policy-bundle.kubernetes.vmware.com/`, bundle `@sha256:c285b5f92adde0ae7d45259361cb5c1b4970af49f77a295f634bbe5897beff51`
+- 다음 판(2026-12-01 확인): `…/3.8.0-20261118/vks-addons:3.8.0-20261118` 의 `0.2.0+vmware.1-vks.4`, bundle `@sha256:6a8452a97f0663dac697a2aea7bb792f0e945a7fbf5fc22024a7a1f87f72eb88`
 - 비교용 앞 판: `…/3.7.0-20260924/vks-addons:3.7.0-20260924` 의 `0.2.0+vmware.1-vks.2`, bundle `@sha256:303fea77d34065824275b362776039e69d9cdc9c9f2b33f0f4dbffd9d4ecf576`
 - Gatekeeper 애드온 bundle(같은 저장소, 면제 목록·kapp-controller RBAC): `@sha256:300c3fd2844cc22d48f2a25116bd741b9ebb5500b1ff8f44152e6bf9625ec93b`
 - Gatekeeper 「How to use Gatekeeper」(match 필드): <https://github.com/open-policy-agent/gatekeeper/blob/master/website/docs/howto.md>
