@@ -2,7 +2,7 @@
 
 > 커리큘럼: [CURRICULUM.md](CURRICULUM.md) · 앞 절: [04. Cluster Autoscaler](04-cluster-autoscaler.md) · 작성 2026-10-31
 > 등급: **[근거]** 출처에 그대로 있는 것, **[추론]** 여러 출처를 엮어 직접 내린 결론.
-> 기준 판: VKS Add-ons `3.8.0+20261021` (9.1 VKS Add-ons Release Notes, 페이지 표기 Last Updated October 26, 2026, 2026-10-31 확인). 판 호환은 이 문서에서 정리하지 않는다. [공식 호환 매트릭스](https://interopmatrix.broadcom.com/)와 릴리스 노트를 직접 볼 것.
+> 기준 판: ~~VKS Add-ons `3.8.0+20261021` (9.1 VKS Add-ons Release Notes, 페이지 표기 Last Updated October 26, 2026, 2026-10-31 확인)~~ → VKS Add-ons `3.8.0+20261118` (같은 릴리스 노트, 페이지 표기 Last Updated November 25, 2026, 2026-12-11 확인. 9.2 릴리스 노트 주소는 404). 판 호환은 이 문서에서 정리하지 않는다. [공식 호환 매트릭스](https://interopmatrix.broadcom.com/)와 릴리스 노트를 직접 볼 것.
 
 VKS 의 Prometheus 애드온은 Prometheus 서버 하나만이 아니라 **Alertmanager·kube-state-metrics·node-exporter·Pushgateway 를 한 패키지로** 깐다. 3.5.0+vmware.3-vks.1 부터는 **Prometheus Operator** 도 같은 패키지 안에서 켤 수 있다. Grafana 는 들어 있지 않다.
 
@@ -29,7 +29,15 @@ VKS 의 Prometheus 애드온은 Prometheus 서버 하나만이 아니라 **Alert
 - [근거] 9.0 설치·참조 문서 여덟 쪽 어디에도 Grafana 는 나오지 않는다. 3.8.0+20261021 지원 표에도 Grafana 애드온은 없다. (각 문서, `grep -i grafana` 0건, 2026-10-31)
 - [추론] 대시보드가 필요하면 Grafana 는 따로 깔아야 한다. VKS 애드온 목록 안에서는 3.7.0+20260618 에 들어온 Headlamp 가 Prometheus 서비스를 자동 감지하도록 라벨이 붙었다(아래 판 표). 그래도 Headlamp 는 클러스터 대시보드이지 Grafana 대체품이 아니다(19절에서 다룬다).
 
-### 판과 지원 등급 (3.8.0+20261021 기준)
+### 판과 지원 등급 (~~3.8.0+20261021~~ → 3.8.0+20261118 기준)
+
+- [근거] 3.8.0+20261118 지원 표에서 Prometheus 는 그대로 **Product** 등급이고 `3.13.5+vmware.1-vks.1` **한 판**이며, VKr 1.37~1.33 다섯 칸이 모두 Yes 다. 업그레이드 경로는 여전히 「Smooth upgrade from 3.5.0+vmware.2-vks.1 and later」다. (9.1 VKS Add-ons Release Notes, 2026-12-11 확인)
+- [근거] 하위 구성 요소: Prometheus-Operator 0.94.0 → **0.94.2**, Alertmanager 0.34.0 → **0.34.2**, kube-state-metrics 2.20.0·Thanos 0.42.4·node-exporter 1.12.1·Pushgateway 1.11.3·configmap-reload 0.15.0 은 그대로. 변경 설명은 「Go dependencies and base images bump up for vulnerability fixing」 한 줄이다. (같은 출처. 노트는 Alertmanager 를 「Alermanager」로 적는다)
+- [근거] 업스트림 쪽에서 Prometheus v3.13.4·v3.13.5 는 둘 다 [SECURITY] 항목이 있는 패치다. v3.13.5 는 eMudhra 사고로 컨테이너 이미지의 CA 두 개를 신뢰에서 빼고, Go 1.26.10 으로 다시 빌드하고, golang.org/x/net·OpenTelemetry 를 올렸다. v3.13.4 에는 Agent 모드에서 모르는 WAL 레코드를 건너뛰어 새 판에서 되돌릴 수 있게 하는 고침도 있다. (prometheus/prometheus v3.13.4·v3.13.5 Release, 2026-12-11 확인)
+- [근거] Prometheus-Operator v0.94.1 은 오퍼레이터 ClusterRole 에 finalizer 하위 자원 `update` 권한을 되돌린 고침이고, v0.94.2 는 base 이미지·Go 재빌드 보안 패치다. Alertmanager v0.34.1 은 억제(inhibit) 규칙이 경보를 잘못 풀던 문제를 고쳤고, v0.34.2 는 **기본으로 CORS 헤더를 보내지 않게** 바꿨다(아래 흔한 실수 10). (각 업스트림 Release, 2026-12-11 확인)
+- [근거] 업스트림은 그 뒤 v3.13.6(2026-12-03, 보안 항목 6개와 TSDB out-of-order 샘플 유실 고침 여럿)·v3.13.7(12-09) 을 냈다. 20261118 묶음은 3.13.5 를 싣는다. [추론] VKS 판은 자체 빌드라 3.13.6 의 고침이 들어갔는지는 다음 묶음의 판 번호와 노트로만 알 수 있다.
+
+아래 목록과 표의 앞 줄들은 처음 쓸 때(3.8.0+20261021, 2026-10-31)의 기록이다.
 
 - [근거] 3.8.0+20261021 에서 Prometheus 는 **Product** 등급이고 `3.13.3+vmware.1-vks.1` **한 판**이다. VKr 과의 짝은 [공식 호환 매트릭스](https://interopmatrix.broadcom.com/)로 확인한다. 업그레이드 경로는 「Smooth upgrade from 3.5.0+vmware.2-vks.1 and later」다. (9.1 VKS Add-ons Release Notes)
 - [근거] 이 판에 함께 든 하위 구성 요소 판: Prometheus-Operator 0.94.0, Alertmanager 0.34.0, kube-state-metrics 2.20.0, **Thanos 0.42.4**, node-exporter 1.12.1, Pushgateway 1.11.3, configmap-reload 0.15.0. (같은 출처)
@@ -46,6 +54,7 @@ Prometheus 서버 판이 묶음마다 어떻게 움직였는지 (모두 같은 9
 | 3.7.0+20260827 | 3.13.2+vmware.1-vks.1 | **3.5 → 3.13 으로 올림**, Operator 0.93.0, Thanos 0.42.4, Thanos 충돌 수정, Headlamp 자동 감지용 서비스 라벨 |
 | 3.7.0+20260924 | 3.13.2+vmware.2-vks.1 | Alertmanager 0.34.0, kube-state-metrics 2.20.0, Operator 0.93.1 |
 | 3.8.0+20261021 | 3.13.3+vmware.1-vks.1 | Operator 0.94.0, 취약점 수정 |
+| 3.8.0+20261118 | 3.13.5+vmware.1-vks.1 | Operator 0.94.2, Alertmanager 0.34.2, 취약점 수정 |
 
 - [추론] 9.0 설치 문서의 예시 판 `3.5.0+vmware.3-vks.1` 은 위 표의 맨 윗줄 무렵 판이다. 문서 예시를 그대로 치면 3.5 계열 Prometheus 가 깔린다. 판은 반드시 자기 환경의 `vcf addon available list prometheus` 출력에서 고른다.
 
@@ -97,7 +106,7 @@ Prometheus 서버 판이 묶음마다 어떻게 움직였는지 (모두 같은 9
 
 ## 3. 실습
 
-> 이름(`wl-antrea`, `test-ns`, `my-packages`)은 공식 문서의 예시 값이다. 판 `3.5.0+vmware.3-vks.1` 도 문서 예시 그대로이고 3.8.0+20261021 의 판(`3.13.3+vmware.1-vks.1`)이 아니다. 자기 환경의 `vcf addon available list prometheus` 출력에서 고른다.
+> 이름(`wl-antrea`, `test-ns`, `my-packages`)은 공식 문서의 예시 값이다. 판 `3.5.0+vmware.3-vks.1` 도 문서 예시 그대로이고 ~~3.8.0+20261021 의 판(`3.13.3+vmware.1-vks.1`)~~ → 3.8.0+20261118 의 판(`3.13.5+vmware.1-vks.1`)이 아니다. 자기 환경의 `vcf addon available list prometheus` 출력에서 고른다.
 > cert-manager([01절](01-cert-manager.md))가 먼저 깔려 있어야 하고, 인그레스로 열려면 Contour([02절](02-contour.md))도 필요하다.
 
 ### 3.1 values 파일 만들기
@@ -353,21 +362,22 @@ kubectl get pod -n tanzu-system-monitoring | grep -E 'prometheus-prometheus|aler
    - 같은 문서의 파라미터 표는 `prometheus.pvc.storage` 기본값을 `150Gi` 로, 예시 YAML 과 설치 문서의 출력은 `20Gi` 로 적는다. 깔기 전에 `vcf addon available get ... -o` 로 받은 실제 기본값을 본다.
    - 파라미터 표는 `prometheus.service.type` 지원 값을 `ClusterIP` 하나로 적지만, 9.1 릴리스 노트 3.7.0+20260618 은 「Support NodePort for prometheus deployment」를 적는다. 9.0 표가 늦은 것이다 [추론].
    - Troubleshoot 문서의 「레거시 Carvel」 절차는 PackageInstall 에 어노테이션을 단 뒤 다시 설치하는 명령으로 **Add-on 경로의** `vcf addon install create` 를 적는다. 레거시로 깔았다면 `vcf package install` 로 다시 친다(Install Prometheus Package 문서의 같은 절차는 그렇게 적는다).
-   - 예시 판 `3.5.0+vmware.3-vks.1` 은 3.8.0+20261021 의 `3.13.3+vmware.1-vks.1` 보다 한참 옛 판이다.
-9. **옛 판에서 바로 올린다.** [근거] 3.8.0+20261021 의 매끄러운 업그레이드 경로는 `3.5.0+vmware.2-vks.1 이후` 다. 그보다 옛 판(예: 패키지 이름이 `prometheus.tanzu.vmware.com` 이던 2.x)은 릴리스 노트의 경로 밖이다. [추론] 이 경우 새로 깔고 옮기는 계획으로 잡는다.
+   - 예시 판 `3.5.0+vmware.3-vks.1` 은 ~~3.8.0+20261021 의 `3.13.3+vmware.1-vks.1`~~ → 3.8.0+20261118 의 `3.13.5+vmware.1-vks.1` 보다 한참 옛 판이다.
+9. **옛 판에서 바로 올린다.** [근거] ~~3.8.0+20261021~~ → 3.8.0+20261118 의 매끄러운 업그레이드 경로는 `3.5.0+vmware.2-vks.1 이후` 다. 그보다 옛 판(예: 패키지 이름이 `prometheus.tanzu.vmware.com` 이던 2.x)은 릴리스 노트의 경로 밖이다. [추론] 이 경우 새로 깔고 옮기는 계획으로 잡는다.
+10. **3.13.5 로 올린 뒤 브라우저에서 Alertmanager API 를 부르던 화면이 깨진다.** [근거] 업스트림 Alertmanager v0.34.2 부터 `api/v2` 가 기본으로 CORS 헤더를 보내지 않아 다른 출처(origin)의 요청을 막는다. 업스트림은 이를 「breaking change」라 적고, 예전처럼 하려면 새 `--web.cors.origin` 깃발을 쓰라고 한다. (alertmanager v0.34.2 Release, PR #5664) [근거] VKS 3.8.0+20261118 은 Alertmanager 0.34.2 를 싣는다. (9.1 릴리스 노트) [추론] 그래서 다른 도메인에 띄운 웹 화면이 브라우저에서 Alertmanager API 를 직접 부르고 있었다면 이 판에서 실패한다. Grafana 의 Alertmanager 데이터 소스처럼 서버 쪽에서 대신 부르는 경우는 CORS 와 상관이 없다. 깃발을 values 로 줄 수 있는지는 9.0·9.1 공개 문서에 없으므로, 레거시 모드에서는 흔한 실수 7 과 같은 ytt 오버레이로 `args` 에 넣는 길을 먼저 시험한다. 클러스터 실측은 하지 않았다.
 
 ## 6. 확인 문제
 
 1. 레거시 모드로 6개월 돌던 Prometheus 를 Operator 모드로 바꾸려 한다. values 에서 바꿀 깃발 셋과, 바꾸기 전에 꼭 할 일 하나를 근거와 함께 적어라.
 2. 팀이 앱 Service 에 `prometheus.io/scrape: "true"` 를 달았는데 레거시 모드 Prometheus 의 targets 에 안 나온다. 이유와 고칠 곳 두 가지를 적어라.
-3. 3.8.0+20261021 저장소에서 Prometheus 애드온의 Prometheus 서버·Operator·Thanos 판을 적고, 9.0 설치 문서 예시 판이 왜 그대로 쓰면 안 되는지 한 줄로 적어라.
+3. ~~3.8.0+20261021~~ → 3.8.0+20261118 저장소에서 Prometheus 애드온의 Prometheus 서버·Operator·Thanos 판을 적고, 9.0 설치 문서 예시 판이 왜 그대로 쓰면 안 되는지 한 줄로 적어라.
 
 <details>
 <summary>풀이</summary>
 
 1. `deploycomponents.prometheus-operator: true`, `deploycomponents.prometheus: false`, `deploycomponents.alertmanager: false`. 바꾸기 전에 남겨야 할 시계열을 원격 저장소·스냅숏으로 옮긴다. Package Reference 가 업그레이드 중 false 로 두면 구성 요소와 데이터를 영구히 지운다고 경고하고, Operator 는 레거시 인스턴스를 넘겨받지 못하기 때문이다. 그 뒤 RBAC 과 `Prometheus`·`Alertmanager` CR 을 만든다.
 2. 레거시 모드의 `kubernetes-pods` job 은 Pod 메타데이터의 어노테이션만 본다. ① Deployment 의 `spec.template.metadata.annotations` 에 달거나 ② Service 를 긁게 하려면 values 의 `prometheus_yml` 에 Service 기반 job 을 추가한다(또는 Operator 모드로 가서 ServiceMonitor 를 쓴다).
-3. Prometheus 3.13.3(`3.13.3+vmware.1-vks.1`), Operator 0.94.0, Thanos 0.42.4. 예시 판 `3.5.0+vmware.3-vks.1` 은 3.6.0 묶음 무렵 판이라 그대로 치면 3.5 계열 Prometheus 가 깔리고, 판은 자기 저장소의 `vcf addon available list prometheus` 로 골라야 한다.
+3. ~~Prometheus 3.13.3(`3.13.3+vmware.1-vks.1`), Operator 0.94.0, Thanos 0.42.4.~~ → Prometheus 3.13.5(`3.13.5+vmware.1-vks.1`), Operator 0.94.2, Thanos 0.42.4(그대로). 예시 판 `3.5.0+vmware.3-vks.1` 은 3.6.0 묶음 무렵 판이라 그대로 치면 3.5 계열 Prometheus 가 깔리고, 판은 자기 저장소의 `vcf addon available list prometheus` 로 골라야 한다.
 
 </details>
 
@@ -388,3 +398,8 @@ kubectl get pod -n tanzu-system-monitoring | grep -E 'prometheus-prometheus|aler
 - [VKS Add-ons Release Notes (9.1)](https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-1/release-notes/vks-addons-release-notes.html) — 3.6.0+20260211 ~ 3.8.0+20261021 의 Prometheus 칸, 지원 표, Support Tiers (Last Updated October 26, 2026)
 - [Prometheus Operator API reference](https://github.com/prometheus-operator/prometheus-operator/blob/main/Documentation/api-reference/api.md) — Broadcom 문서가 CR 설정의 참조로 링크하는 곳
 - [Prometheus 업스트림 v3.13.3 릴리스](https://github.com/prometheus/prometheus/releases/tag/v3.13.3) — 릴리스 노트가 링크하는 곳
+- 2026-12-11 판 반영 때 더 본 곳 (모두 2026-12-11 확인)
+  - [VKS Add-ons Release Notes (9.1)](https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-1/release-notes/vks-addons-release-notes.html) — 3.8.0+20261118 의 Prometheus 칸과 지원 표 (Last Updated November 25, 2026)
+  - Prometheus [v3.13.4](https://github.com/prometheus/prometheus/releases/tag/v3.13.4)·[v3.13.5](https://github.com/prometheus/prometheus/releases/tag/v3.13.5)·[v3.13.6](https://github.com/prometheus/prometheus/releases/tag/v3.13.6) 릴리스
+  - Prometheus Operator [v0.94.1](https://github.com/prometheus-operator/prometheus-operator/releases/tag/v0.94.1)·[v0.94.2](https://github.com/prometheus-operator/prometheus-operator/releases/tag/v0.94.2) 릴리스
+  - Alertmanager [v0.34.1](https://github.com/prometheus/alertmanager/releases/tag/v0.34.1)·[v0.34.2](https://github.com/prometheus/alertmanager/releases/tag/v0.34.2) 릴리스, [PR #5664](https://github.com/prometheus/alertmanager/pull/5664)
