@@ -2,7 +2,7 @@
 
 > 커리큘럼: [CURRICULUM.md](CURRICULUM.md) · 앞 절: [03. ExternalDNS](03-externaldns.md) · 작성 2026-10-31
 > 등급: **[근거]** 출처에 그대로 있는 것, **[추론]** 여러 출처를 엮어 직접 내린 결론.
-> 기준 판: VKS Add-ons `3.8.0+20261021` (9.1 VKS Add-ons Release Notes, 2026-10-31 확인). 판 호환은 이 문서에서 정리하지 않는다. [공식 호환 매트릭스](https://interopmatrix.broadcom.com/)와 릴리스 노트를 직접 볼 것.
+> 기준 판: ~~VKS Add-ons `3.8.0+20261021` (9.1 VKS Add-ons Release Notes, 2026-10-31 확인)~~ → VKS Add-ons `3.8.0+20261118` (같은 릴리스 노트, 2026-12-10 확인, 페이지 표기 Last Updated November 25, 2026. 9.2 릴리스 노트 주소는 404). 판 호환은 이 문서에서 정리하지 않는다. [공식 호환 매트릭스](https://interopmatrix.broadcom.com/)와 릴리스 노트를 직접 볼 것.
 
 Cluster Autoscaler(CA)는 자리가 없어 `Pending` 으로 남은 Pod 를 보고 워커 노드를 늘리고, 한동안 놀고 있는 노드를 줄인다. VKS 에서는 노드 하나가 Supervisor 위의 VM 하나이므로, CA 가 바꾸는 값은 결국 Cluster API `MachineDeployment` 의 `replicas` 다.
 
@@ -35,7 +35,22 @@ flowchart LR
   MD --> VM --> N
 ```
 
-### 판과 지원 등급 (3.8.0+20261021 기준)
+### 판과 지원 등급 (~~3.8.0+20261021~~ → 3.8.0+20261118 기준)
+
+- [근거] 3.8.0+20261118 지원 표에서 Cluster Autoscaler 는 그대로 **Product** 등급이고, 판은 `1.37.0+vmware.2-vks.1`(1.37)·`1.36.1+vmware.3-vks.1`(1.36)·`1.35.2+vmware.2-vks.1`(1.35)·`1.34.5+vmware.1-vks.1`(1.34)·`1.33.6+vmware.1-vks.1`(1.33) 이다. What's New 의 CA 항목에는 판마다 업스트림 릴리스 노트 링크와 「Upgrade Path: Upgrade from any lower versions」만 있고 따로 적은 변경 설명은 없다. (9.1 VKS Add-ons Release Notes, 2026-12-10 확인)
+- [근거] 지원 표 머리에 「Cluster Autoscaler requires VKS 3.8.0 or later. Its Kubernetes minor version must match the workload cluster.」 두 문장이 새로 붙었다. 3.8.0+20261021 에서는 「Requires VKS versions 3.8.0 or above」가 1.37.0 줄의 설명에만 있었다. (같은 출처)
+- [추론] 새 문장은 판을 가리지 않고 「Cluster Autoscaler」 전체를 주어로 쓴다. 그래서 이 묶음의 1.33~1.36 판도 VKS 3.8.0 이상을 전제로 한다고 읽는 편이 안전하다. 다만 문구가 표 전체 머리에 있어 판별 조건인지 묶음 전체 조건인지는 공개 문서만으로 가를 수 없다.
+- [근거] 1.34 줄과 1.33 줄은 VMware 빌드 번호가 아니라 업스트림 패치 판이 바뀌었다(1.34.2 → 1.34.5, 1.33.0 → 1.33.6). 1.37·1.36·1.35 줄은 업스트림 판은 그대로이고 `vmware.N` 만 올랐다. (같은 출처)
+
+| 애드온 판 (3.8.0+20261118) | 맞는 VKr | 3.8.0+20261021 판에서 |
+|---|---|---|
+| `1.37.0+vmware.2-vks.1` | 1.37 | `vmware.1` → `vmware.2` |
+| `1.36.1+vmware.3-vks.1` | 1.36 | `vmware.2` → `vmware.3` |
+| `1.35.2+vmware.2-vks.1` | 1.35 | `vmware.1` → `vmware.2` |
+| `1.34.5+vmware.1-vks.1` | 1.34 | 업스트림 1.34.2 → 1.34.5 |
+| `1.33.6+vmware.1-vks.1` | 1.33 | 업스트림 1.33.0 → 1.33.6 |
+
+아래 표와 목록은 처음 쓸 때(3.8.0+20261021, 2026-10-31)의 기록이다.
 
 - [근거] 이 판에서 Cluster Autoscaler 는 **Product** 등급이고, 판이 Kubernetes 마이너마다 하나씩 따로 있다. 다른 애드온처럼 한 판이 여러 VKr 에 「Yes」인 모양이 아니다. (9.1 VKS Add-ons Release Notes, 지원 표)
 
@@ -48,8 +63,12 @@ flowchart LR
 | `1.33.0+vmware.4-vks.1` | 1.33 | 3.7.0 묶음부터 같은 판 |
 
 - [근거] 앞 묶음들의 변화: 3.7.0+20260723 은 1.36.0+vmware.2·1.35.1·1.34.2+vmware.3·1.33.0+vmware.4 를 「Vulnerability Fixing」으로, 다음 묶음은 1.36.1+vmware.1 을 「Smooth upgrade from any prior versions」로 실었다. (같은 출처)
-- [근거] 업스트림 쪽은 GitHub Release 로 나온 최신이 `cluster-autoscaler-1.36.1`(2026-07-23)이고, `cluster-autoscaler-1.37.0` 은 **태그만 있고 Release 항목은 없다.** (`gh api repos/kubernetes/autoscaler/releases`, `git/matching-refs/tags/cluster-autoscaler-1.37`, 2026-10-31 확인)
-- [추론] VMware 판 번호의 앞부분(1.37.0, 1.34.2)은 업스트림 태그와 같은 줄이지만 같은 패치 판이라고 단정할 수 없다. 업스트림에는 1.34.5·1.33.6 까지 나왔는데 VKS 는 1.34.2·1.33.0 에 `vmware.N` 을 올려 고친다. 업스트림 패치 내용이 들어갔는지는 Broadcom 노트로만 알 수 있다.
+- [근거] 업스트림 쪽은 GitHub Release 로 나온 최신이 `cluster-autoscaler-1.36.1`(2026-07-23)이고, `cluster-autoscaler-1.37.0` 은 **태그만 있고 Release 항목은 없다.** (`gh api repos/kubernetes/autoscaler/releases`, `git/matching-refs/tags/cluster-autoscaler-1.37`, 2026-10-31 확인) → [근거] 2026-12-10 다시 보니 `cluster-autoscaler-1.37.0` Release 항목이 2026-11-06 에 올라왔고, 같은 날 `1.36.2`·`1.35.3`·`1.34.6` 도 나왔다. 1.33 줄은 `1.33.6`(2026-07-23)이 마지막이다. 3.8.0+20261118 은 1.36·1.35·1.34 줄에서 이 11-06 패치보다 한 판 앞(1.36.1·1.35.2·1.34.5)을 싣는다. (`gh api repos/kubernetes/autoscaler/releases`, 2026-12-10 확인)
+- [근거] 업스트림 11-06 패치(1.36.2·1.34.6)의 Security 절은 릴리스 이미지를 Go 1.26.10 으로 다시 빌드해 `crypto/x509` 취약점(GO-2026-6809)을 막았다고 적는다. (각 Release 노트, 2026-12-10 확인)
+- [추론] VKS 판은 자체 빌드라 업스트림 이미지의 Go 판을 그대로 따르지 않는다. 그래서 「VKS 1.36.1+vmware.3 에 위 Go 수정이 들어갔는가」는 업스트림 패치 판 번호로 판단할 수 없고, Broadcom 노트에도 적혀 있지 않다.
+- [추론] VMware 판 번호의 앞부분(1.37.0, 1.34.2)은 업스트림 태그와 같은 줄이지만 같은 패치 판이라고 단정할 수 없다. 업스트림에는 1.34.5·1.33.6 까지 나왔는데 VKS 는 1.34.2·1.33.0 에 `vmware.N` 을 올려 고친다. 업스트림 패치 내용이 들어갔는지는 Broadcom 노트로만 알 수 있다. → 3.8.0+20261118 에서 1.34·1.33 줄은 업스트림 1.34.5·1.33.6 으로 올라왔다(위). 「`vmware.N` 만 올려 고친다」는 3.8.0+20261021 까지의 관찰이다.
+- [근거] 업스트림 1.33.0 태그에는 Cluster API 노드 그룹을 Patch 로 늘리고 줄이는 변경(PR #7908, 2025-04-03 머지)이 들어 있고, 이 변경 뒤로 0 까지 줄이기가 안 됐다는 고침(PR #8412, 「Without this PR scale to 0 doesn't work」)은 1.33 줄에 cherry-pick(PR #8428)되어 `cluster-autoscaler-1.33.1` 릴리스 노트에 「Fix scale to 0 for Cluster API NodePool」로 실렸다. 1.34.0 태그에는 처음부터 들어 있다. (GitHub PR·compare API, 2026-12-10 확인)
+- [추론] 그래서 업스트림 기준으로는 1.33.0 에 있던 Cluster API 0 까지 줄이기 문제가 1.33.6 에서는 고쳐져 있다. VKS `1.33.0+vmware.N` 이 이 고침을 따로 넣었는지는 공개 노트에 없어 알 수 없다. VKr 1.33 클러스터에서 0 까지 줄이기(5절)를 쓴다면 `1.33.6+vmware.1-vks.1` 로 올린 뒤 시험하는 편이 덜 헷갈린다. 클러스터 실측은 하지 않았다.
 
 ### 왜 마이너 판이 꼭 맞아야 하나
 
@@ -158,7 +177,7 @@ spec:
   packageRef:
     refName: cluster-autoscaler.kubernetes.vmware.com
     versionSelection:
-      constraints: 1.33.0+vmware.4-vks.1     # VKr 1.33 일 때 (3.8.0+20261021 표)
+      constraints: 1.33.6+vmware.1-vks.1     # VKr 1.33 일 때 (3.8.0+20261118 표, 20261021 표에선 1.33.0+vmware.4-vks.1)
   values:
   - secretRef: { name: autoscaler-data-values }
 ---
@@ -189,10 +208,11 @@ kubectl get pkgi -A | grep autoscaler          # Reconcile succeeded 를 기다�
 kubectl get pods -n kube-system | grep autoscaler
 
 # VCF CLI 로는 기본 values 를 뽑아 고친 뒤 설치
-vcf package available get cluster-autoscaler.kubernetes.vmware.com/1.33.0+vmware.4-vks.1 \
+# 판은 3.8.0+20261118 표 기준(20261021 표에선 1.33.0+vmware.4-vks.1). 저장소에 있는 판은 먼저 `vcf package available list` 로 본다
+vcf package available get cluster-autoscaler.kubernetes.vmware.com/1.33.6+vmware.1-vks.1 \
   -n tkg-system --default-values-file-output values.yaml
 vcf package install cluster-autoscaler-pkgi -n tkg-system \
-  --package cluster-autoscaler.kubernetes.vmware.com --version 1.33.0+vmware.4-vks.1 \
+  --package cluster-autoscaler.kubernetes.vmware.com --version 1.33.6+vmware.1-vks.1 \
   --values-file values.yaml
 ```
 
@@ -283,7 +303,7 @@ kubectl get machinedeployment -n <vSphere-Namespace> \
 
 1. **워커 `replicas` 를 남겨 둔다.** [근거] Topology 컨트롤러가 그 값으로 MachineDeployment 를 계속 되돌려 CA 와 다툰다. 업스트림 README 와 Broadcom 문서 모두 지우라고 한다.
 2. **어노테이션을 하나만 단다.** [근거] min·max 둘 다 있어야 노드 그룹으로 인식된다(업스트림 README). 하나만 있으면 오류 없이 무시된다 [추론].
-3. **판을 클러스터 VKr 이 아니라 「제일 새 판」으로 고른다.** [근거] 마이너가 안 맞으면 reconcile 실패다. VKr 1.33 클러스터에 `1.37.0+vmware.1-vks.1` 을 넣으면 안 된다.
+3. **판을 클러스터 VKr 이 아니라 「제일 새 판」으로 고른다.** [근거] 마이너가 안 맞으면 reconcile 실패다. VKr 1.33 클러스터에 `1.37.0+vmware.1-vks.1`(3.8.0+20261118 에서는 `1.37.0+vmware.2-vks.1`)을 넣으면 안 된다. 3.8.0+20261118 지원 표 머리도 「Its Kubernetes minor version must match the workload cluster」라고 적는다.
 4. **레거시로 깐 CA 를 멈추지 않고 VKr 을 올린다.** [근거] 문서가 요구하는 순서는 멈춤 → 업그레이드 → 판 바꾸기 → 재개다.
 5. **Add-on 이 이미 켠 클러스터에 레거시 PackageInstall 을 또 만든다.** [추론] ClusterClass v3.5.0 이상은 라벨이 자동으로 붙는다. 3-1 확인부터.
 6. **노드가 안 줄어든다고 CA 를 의심한다.** [근거] 업스트림 FAQ 가 꼽는 줄이기 방해 Pod: 빡빡한 PodDisruptionBudget, PDB 없는 `kube-system` Pod, 컨트롤러 없이 만든 Pod, 로컬 저장소를 쓰는 Pod(`safe-to-evict-local-volumes` 로 풀 수 있음), 다른 곳에 옮길 자리가 없는 Pod(`hostPort`·nodeSelector 포함), `cluster-autoscaler.kubernetes.io/safe-to-evict: "false"` 가 붙은 Pod. 또 판단 기준이 실사용률이 아니라 **요청**이라, 요청을 크게 잡은 Pod 하나가 노드를 붙잡는다.
@@ -293,14 +313,14 @@ kubectl get machinedeployment -n <vSphere-Namespace> \
 
 ## 8. 확인 문제
 
-1. VKr 1.35 클러스터를 1.36 으로 올리려 한다. CA 는 레거시 PackageInstall `autoscaler` 로 깔려 있다. 3.8.0+20261021 기준으로 업그레이드 전후에 CA 에 할 일을 순서대로, 넣을 판 번호까지 적어라.
+1. VKr 1.35 클러스터를 1.36 으로 올리려 한다. CA 는 레거시 PackageInstall `autoscaler` 로 깔려 있다. 3.8.0+20261021 기준으로(→ 3.8.0+20261118 기준으로도) 업그레이드 전후에 CA 에 할 일을 순서대로, 넣을 판 번호까지 적어라.
 2. ClusterClass `builtin-generic-v3.5.0` 으로 만든 클러스터의 워커 풀에 min `"0"`·max `"4"` 어노테이션을 달았는데 노드 수가 3 에서 움직이지 않는다. 의심할 곳 두 가지를 적어라.
 3. 밤마다 노드 5개 중 2개가 거의 비어 있는데 줄지 않는다. `kubectl describe` 로 확인할 Pod 속성 네 가지를 업스트림 FAQ 기준으로 적어라.
 
 <details>
 <summary>풀이</summary>
 
-1. ① values Secret `paused: true` 적용 ② VKr 1.36 으로 업그레이드 ③ PackageInstall `constraints: 1.36.1+vmware.2-vks.1` 로 바꾸고 `paused: false` 적용 ④ `kube-system` 의 CA Pod Running·로그 확인. (Add-on 경로였다면 VKS 가 자동으로 하고, 맞는 판이 없으면 사전 점검이 막는다.)
+1. ① values Secret `paused: true` 적용 ② VKr 1.36 으로 업그레이드 ③ PackageInstall `constraints: 1.36.1+vmware.2-vks.1`(3.8.0+20261118 이면 `1.36.1+vmware.3-vks.1`) 로 바꾸고 `paused: false` 적용 ④ `kube-system` 의 CA Pod Running·로그 확인. (Add-on 경로였다면 VKS 가 자동으로 하고, 맞는 판이 없으면 사전 점검이 막는다.)
 2. 워커 `machineDeployments[].replicas: 3` 이 Cluster 에 남아 Topology 컨트롤러가 되돌리고 있는지, CA 가 실제로 떠 있는지(Add-on 라벨 `automatic`/`managed` 와 `kube-system` Deployment). 0 으로 줄이기는 VKS 3.3+·VKr 1.31.4+ 조건도 본다.
 3. PodDisruptionBudget 이 빡빡한지, `kube-system` Pod 인데 PDB 가 없는지, 컨트롤러 없이 만든 Pod 인지, 로컬 저장소(emptyDir 등)를 쓰는지, `safe-to-evict: "false"` 어노테이션, 옮길 자리가 없게 만드는 nodeSelector·`hostPort`, 그리고 requests 가 큰지(사용률은 요청 기준).
 
@@ -320,6 +340,8 @@ kubectl get machinedeployment -n <vSphere-Namespace> \
   - [Upgrade Autoscaled Cluster Using VCF CLI](https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-0/managing-vsphere-kuberenetes-service-clusters-and-workloads/autoscaling-tkg-service-clusters/upgrade-autoscaled-cluster-using-the-tanzu-cli.html)
   - [Test Cluster Autoscaler](https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-0/managing-vsphere-kuberenetes-service-clusters-and-workloads/autoscaling-tkg-service-clusters/test-cluster-autoscaler.html)
   - [Delete Cluster Autoscaler](https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-0/managing-vsphere-kuberenetes-service-clusters-and-workloads/autoscaling-tkg-service-clusters/delete-cluster-autoscaler.html)
-- [VKS Add-ons Release Notes (9.1)](https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-1/release-notes/vks-addons-release-notes.html) — 3.8.0+20261021 지원 표·Support Tiers
+- [VKS Add-ons Release Notes (9.1)](https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-1/release-notes/vks-addons-release-notes.html) — 3.8.0+20261021 지원 표·Support Tiers → 3.8.0+20261118 지원 표·What's New (Last Updated November 25, 2026, 2026-12-10 확인)
+- 업스트림 Release 노트 (2026-12-10 확인): [cluster-autoscaler-1.37.0](https://github.com/kubernetes/autoscaler/releases/tag/cluster-autoscaler-1.37.0), [1.36.2](https://github.com/kubernetes/autoscaler/releases/tag/cluster-autoscaler-1.36.2), [1.34.6](https://github.com/kubernetes/autoscaler/releases/tag/cluster-autoscaler-1.34.6), [1.33.1](https://github.com/kubernetes/autoscaler/releases/tag/cluster-autoscaler-1.33.1)
+- 0 까지 줄이기 고침 (2026-12-10 확인): [PR #7908](https://github.com/kubernetes/autoscaler/pull/7908), [PR #8412](https://github.com/kubernetes/autoscaler/pull/8412), [PR #8428 (1.33 cherry-pick)](https://github.com/kubernetes/autoscaler/pull/8428)
 - kubernetes/autoscaler (master `15942cb7`): [CA README](https://github.com/kubernetes/autoscaler/blob/master/cluster-autoscaler/README.md), [Cluster API 제공자 README](https://github.com/kubernetes/autoscaler/blob/master/cluster-autoscaler/cloudprovider/clusterapi/README.md), [FAQ](https://github.com/kubernetes/autoscaler/blob/master/cluster-autoscaler/FAQ.md), [Releases](https://github.com/kubernetes/autoscaler/releases)
 - [Cluster API Book — Autoscaling](https://cluster-api.sigs.k8s.io/tasks/automated-machine-management/autoscaling)
