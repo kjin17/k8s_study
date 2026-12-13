@@ -4,6 +4,23 @@
 > **[근거]** 출처에 그대로 있는 내용, **[추론]** 여러 출처를 엮어 내린 결론.
 > 앞 절: [09. 갱 스케줄링과 큐](09-gang-scheduling-queues.md)
 
+### 최신화 점검 2026-12-13: Network Operator v26.10.1 (2026-12-10), NCCL 2.32.7 (2026-11-24)
+
+본문 설명은 Network Operator v26.7.1, NCCL 2.32.3 기준 그대로 두고, 그 뒤 판에서 바뀐 것만 적는다. 3.1의 설치 명령과 NicClusterPolicy 이미지 판은 v26.10.1로 올렸다. 차트 저장소 `index.yaml`에 26.10.1(12-11 등록)·26.10.0(11-20 등록)이 있다(2026-12-13 확인). v26.10.0·v26.10.1 릴리스 노트는 RC 뒤의 변경만 적고 있어서, 아래는 태그 v26.7.1과 v26.10.1의 소스를 직접 비교한 결과다.
+
+- **[근거]** 1.4절 내용은 그대로 맞다. 이름이 `nic-cluster-policy`가 아니면 `ignore` 상태가 되는 처리(`handleUnsupportedInstance`, `NicClusterPolicyResourceName`)가 바뀌지 않았다. 차트 기본값 `nfd.enabled: true`·`sriovNetworkOperator.enabled: false`·`maintenanceOperator.enabled: false`, `kubeVersion: '>= 1.32.0-0'`도 같다. 출처: `controllers/nicclusterpolicy_controller.go`, `pkg/consts/consts.go`, `deployment/network-operator/values.yaml`·`Chart.yaml` v26.10.1 — <https://github.com/Mellanox/network-operator/compare/v26.7.1...v26.10.1> (2026-12-13 확인)
+- **[근거]** Multus에 `secondaryNetwork.multus.deploymentType` 필드가 생겼다. 값은 `thin`(기본, CNI 플러그인으로 실행)과 `thick`(특권 데몬으로 띄우고 호스트의 CNI 호출을 Unix 소켓 shim으로 넘김) 둘뿐이다. CRD에 enum 검증이 걸려 있어서 그 밖의 값은 API 서버가 받지 않는다. `thick`에서는 `config`가 데몬 설정(`daemon-config.json`)으로 쓰인다. 출처: `api/v1alpha1/nicclusterpolicy_types.go` `MultusSpec`·`MultusDeploymentType` v26.10.1 (2026-12-13 확인)
+- **[근거]** 차트 값에 `operator.kubeletRootDir`가 생겼다(기본 빈 값, 이때는 `/var/lib/kubelet`을 쓰고 `--kubelet-root-dir`를 넘기지 않는다). RDMA 공유 장치 플러그인이 `device-plugins`·`plugins_registry` 호스트 경로를 마운트할 때 이 값을 쓴다. k0s(`/var/lib/k0s/kubelet`)처럼 kubelet 루트가 기본 경로가 아닌 배포판이라면, 이 값을 맞추지 않을 때 1.5절 리소스가 노드 allocatable에 나타나지 않을 수 있다 **[추론]**(장치 플러그인 소켓 경로가 어긋나기 때문). 출처: `values.yaml`, `manifests/state-rdma-shared-device-plugin/0060_rdma-shared-dev-plugin-ds.yaml` v26.10.1 (2026-12-13 확인)
+- **[근거]** 오퍼레이터 리더 선출의 갱신 마감이 차트 기본 `60s`가 됐다(`operator.leaderElection.renewDeadline`). 리스 기간은 마감에 5초를 더한 값이고, 3초보다 짧은 값은 기동할 때 거절한다. 커밋 설명이 밝힌 대가는 이렇다. 리스를 놓지 못하고 죽은 리더를 다른 인스턴스가 대신하기까지 약 15초가 아니라 약 65초가 걸리고, 그동안 업그레이드·재시작 중 조정(reconcile)이 멈춘다. 출처: 커밋 18f510a1 "fix: make the leader lease renew deadline configurable", `values.yaml` v26.10.1 (2026-12-13 확인)
+- **[근거]** DOCA Telemetry Service에 `shareHostSharedMemory`(기본 `false`)가 생겼다. `false`일 때는 호스트의 `/dev/shm/telemetry`만 공유한다. 커밋 설명은 노드에서 직접 도는 IPC 클라이언트라면 `true`로 켜야 한다고 적었다. 출처: 커밋 f8d8f53a, `nicclusterpolicy_types.go` v26.10.1 (2026-12-13 확인)
+- **[근거]** 예제 CR의 DOCA 드라이버 판은 `doca3.6.1-26.10-016000-0`, 나머지 피연산자 이미지 판은 `network-operator-v26.10.1`이다. 출처: `example/crs/mellanox.com_v1alpha1_nicclusterpolicy_cr.yaml` v26.10.1 (2026-12-13 확인)
+- **[근거]** PSA 대조. `helm template ... -n nvidia-network-operator --set nfd.enabled=false`(v26.10.1 차트, helm v4.3.2)로 렌더하면 오퍼레이터 Deployment와 훅 Job 두 개(`keep-ncp`, `upgrade-crd`)만 나온다. 세 컨테이너 모두 `runAsNonRoot: true`, `allowPrivilegeEscalation: false`, `capabilities.drop: [ALL]`, `seccompProfile: RuntimeDefault`로 restricted 수준에 맞는다(2026-12-13 판독). 하지만 오퍼레이터가 나중에 만드는 OFED 드라이버·RDMA 공유 장치 플러그인·Multus DaemonSet은 `hostNetwork: true`·`privileged: true`이고, 네임스페이스는 `{{ .RuntimeSpec.Namespace }}`다. 출처: `manifests/state-ofed-driver/0050_ofed-driver-ds.yaml`, `manifests/state-rdma-shared-device-plugin/0060_rdma-shared-dev-plugin-ds.yaml`, `manifests/state-multus-cni/0050-multus-ds.yml` v26.10.1 (2026-12-13 확인)
+- **[추론]** 피연산자가 오퍼레이터와 같은 네임스페이스에 뜬다고 보면, `nvidia-network-operator`는 PSA `privileged`여야 한다. `--create-namespace`는 라벨을 붙이지 않으니 클러스터 기본 수준을 따른다. 클러스터가 AdmissionConfiguration으로 기본값을 baseline·restricted로 올려 두었다면, 차트 설치는 성공해도 DaemonSet Pod 생성이 거절된다. 이럴 때는 설치 전에 `kubectl label ns nvidia-network-operator pod-security.kubernetes.io/enforce=privileged`를 붙인다. 차트 렌더만 보고 "restricted로 충분하다"고 판단하면 안 된다.
+- **[근거]** 4절 8번의 쉼표 문제는 v26.10.1에도 그대로 있다(`example/sriov-network/infiniband/sriov-ib-network.yaml` 23행 `"poolName": "my-pool",` 뒤가 `}`, 2026-12-13 확인).
+- **[근거]** NCCL 2.32.7 소스의 기본값도 본문과 같다. `NCCL_IB_GID_INDEX`는 `NCCL_PARAM_VAL_AUTO`(`src/transport/net_ib/connect.cc`), `NCCL_DMABUF_ENABLE`은 `1`(`src/init.cc`)이다. 그래서 "GID 인덱스를 고정하지 말라"는 3.4·4절 결론이 그대로다. 출처: <https://github.com/NVIDIA/nccl/tree/v2.32.7-1> (2026-12-13 확인)
+- **[근거]** NCCL 2.32.6에서 노드 간 통신에 걸리는 고침이 셋 있다. 요청 카운터가 `UINT32_MAX`에서 한 바퀴 돌 때 NET/IB가 멈추던 문제, `NCCL_IB_DEVICE_PCI_ORDER`(소스 기본 `1`)로 장치 순서를 바꿨을 때 IB 비동기 이벤트를 엉뚱한 장치에 처리하던 문제, NET/IB CTS FIFO의 읽기 순서 문제다. 또 RAS 진단에 "NCCL이 고른 네트워크 장치가 노드 사이·노드 안에서 일관된가" 검사가 들어왔고, 자세한 내용은 `NCCL_DEBUG_SUBSYS=DIAG`로 본다. 2.32.7은 프로파일러 부담 감소, `NCCL_SYM_GINBUFF_MAX_SIZE` 추가, 소스 빌드 링크 오류 고침이라 이 절 내용과는 관계없다. 출처: <https://github.com/NVIDIA/nccl/releases/tag/v2.32.6-1>, <https://github.com/NVIDIA/nccl/releases/tag/v2.32.7-1> (2026-12-13 확인)
+- **[추론]** 며칠씩 도는 큰 잡이 IB에서 이유 없이 멈췄다면, 2.32.6 미만인지부터 본다(카운터가 한 바퀴 돌려면 요청이 그만큼 쌓여야 하므로 짧은 시험으로는 재현되지 않는다). 노드마다 HCA 선택이 다르다는 의심이 들면 `NCCL_DEBUG_SUBSYS=INIT,NET,DIAG`로 같이 본다. 둘 다 실측하지 않았다.
+
 ## 1. 개념
 
 06절의 2노드 DDP 로그에는 `NCCL INFO NET/Socket : Using [0]eth0`이 찍혔다. Pod 기본 네트워크(CNI가 만든 `eth0`) 위로 TCP를 탄다는 뜻이다. 이 절의 목표는 그 줄을 `NET/IB`로 바꾸는 것, 그리고 가능하면 GPU 메모리에서 NIC로 CPU를 거치지 않고 바로 보내는 것(GPUDirect RDMA)이다.
@@ -122,10 +139,11 @@ GPU·ConnectX NIC가 있는 2노드 기준. 하드웨어가 없으면 4절로 �
 helm repo add nvidia https://helm.ngc.nvidia.com/nvidia && helm repo update
 # GPU Operator가 이미 NFD를 띄웠다면 nfd.enabled=false (1.4)
 helm install network-operator nvidia/network-operator -n nvidia-network-operator --create-namespace \
-  --version v26.7.1 --set nfd.enabled=false --wait
+  --version v26.10.1 --set nfd.enabled=false --wait
+# 네임스페이스 PSA는 privileged여야 한다(머리의 2026-12-13 점검 참고)
 ```
 
-`nic-cluster-policy.yaml`(이름은 바꾸면 안 된다, 1.4). 예제 `example/crs/mellanox.com_v1alpha1_nicclusterpolicy_cr.yaml` v26.7.1을 줄였다.
+`nic-cluster-policy.yaml`(이름은 바꾸면 안 된다, 1.4). 예제 `example/crs/mellanox.com_v1alpha1_nicclusterpolicy_cr.yaml` v26.7.1을 줄였다(이미지 판은 2026-12-13에 v26.10.1 예제로 올림).
 
 ```yaml
 apiVersion: mellanox.com/v1alpha1
@@ -136,11 +154,11 @@ spec:
   ofedDriver:                       # 호스트에 드라이버가 이미 있으면 이 블록을 빼고 GPU Operator에 useHostMofed
     image: doca-driver
     repository: nvcr.io/nvidia/mellanox
-    version: doca3.5.0-26.07-0.7.7.0-1
+    version: doca3.6.1-26.10-016000-0
   rdmaSharedDevicePlugin:
     image: k8s-rdma-shared-dev-plugin
     repository: nvcr.io/nvidia/mellanox
-    version: network-operator-v26.7.1
+    version: network-operator-v26.10.1
     config: |
       {"configList": [{
         "resourceName": "rdma_shared_device_a",
@@ -150,11 +168,11 @@ spec:
   nvIpam:
     image: nvidia-k8s-ipam
     repository: nvcr.io/nvidia/mellanox
-    version: network-operator-v26.7.1
+    version: network-operator-v26.10.1
     enableWebhook: false
   secondaryNetwork:
-    cniPlugins: {image: plugins, repository: nvcr.io/nvidia/mellanox, version: network-operator-v26.7.1}
-    multus:     {image: multus-cni, repository: nvcr.io/nvidia/mellanox, version: network-operator-v26.7.1}
+    cniPlugins: {image: plugins, repository: nvcr.io/nvidia/mellanox, version: network-operator-v26.10.1}
+    multus:     {image: multus-cni, repository: nvcr.io/nvidia/mellanox, version: network-operator-v26.10.1}
 ```
 
 ```bash
@@ -335,6 +353,8 @@ EOF
 - NVIDIA GPU Operator v26.7.2, GPUDirect RDMA and GPUDirect Storage: <https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-operator-rdma.html>
 - NVIDIA Network Operator 문서 시작점: <https://docs.nvidia.com/networking/software/cloud-orchestration/index.html>
 - Network Operator 릴리스 v26.7.1(2026-10-16): <https://github.com/Mellanox/network-operator/releases/tag/v26.7.1>
+- Network Operator 릴리스 v26.10.1(2026-12-10)·비교 v26.7.1...v26.10.1: <https://github.com/Mellanox/network-operator/releases/tag/v26.10.1>, <https://github.com/Mellanox/network-operator/compare/v26.7.1...v26.10.1>
+- NCCL 릴리스 v2.32.6-1·v2.32.7-1: <https://github.com/NVIDIA/nccl/releases/tag/v2.32.6-1>, <https://github.com/NVIDIA/nccl/releases/tag/v2.32.7-1>
 - Network Operator 소스 v26.7.1: `api/v1alpha1/nicclusterpolicy_types.go`, `controllers/nicclusterpolicy_controller.go`, `pkg/consts/consts.go`, `deployment/network-operator/values.yaml`·`Chart.yaml`, `example/crs/`, `example/rdma-gpu-test-pod1.yml`, `example/sriov-network/infiniband/` — <https://github.com/Mellanox/network-operator/tree/v26.7.1>
 - k8s-rdma-shared-dev-plugin v1.5.4: <https://github.com/Mellanox/k8s-rdma-shared-dev-plugin/tree/v1.5.4>
 - sriov-network-device-plugin v3.11.0: <https://github.com/k8snetworkplumbingwg/sriov-network-device-plugin/tree/v3.11.0>
