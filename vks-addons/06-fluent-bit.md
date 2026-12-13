@@ -2,7 +2,7 @@
 
 > 커리큘럼: [CURRICULUM.md](CURRICULUM.md) · 앞 절: [05. Prometheus](05-prometheus.md) · 작성 2026-10-31
 > 등급: **[근거]** 출처에 그대로 있는 것, **[추론]** 여러 출처를 엮어 직접 내린 결론.
-> 기준 판: VKS Add-ons `3.8.0+20261021` (9.1 VKS Add-ons Release Notes, 페이지 표기 Last Updated October 26, 2026, 2026-10-31 확인). 판 호환은 이 문서에서 정리하지 않는다. [공식 호환 매트릭스](https://interopmatrix.broadcom.com/)와 릴리스 노트를 직접 볼 것.
+> 기준 판: ~~VKS Add-ons `3.8.0+20261021` (9.1 VKS Add-ons Release Notes, 페이지 표기 Last Updated October 26, 2026, 2026-10-31 확인)~~ → VKS Add-ons `3.8.0+20261118` (같은 릴리스 노트, 페이지 표기 Last Updated November 25, 2026, 2026-12-13 확인. 9.2 릴리스 노트 주소는 404). 판 호환은 이 문서에서 정리하지 않는다. [공식 호환 매트릭스](https://interopmatrix.broadcom.com/)와 릴리스 노트를 직접 볼 것.
 
 VKS 의 Fluent Bit 애드온은 **노드마다 하나씩 뜨는 로그 수집·전달기(DaemonSet)** 다. 로그를 저장하거나 검색하는 기능은 없다. 받을 쪽(Syslog·HTTP·Elasticsearch·Kafka·Splunk, 또는 VCF Operations for Logs)이 따로 있어야 한다.
 
@@ -38,7 +38,13 @@ flowchart LR
 - [추론] 표의 「6」은 DaemonSet 이라 고정값이 아니다. Add-on 설치 문서의 예시 클러스터 `wl-antrea` 는 컨트롤 플레인 3·워커 3 이고 Pod 가 6개 떴다. 즉 **컨트롤 플레인 노드에도 뜬다.** API 서버 감사 로그(`/var/log/kubernetes/kube-apiserver.log`)는 컨트롤 플레인 노드에만 있으니 이 배치가 맞다.
 - [근거] 구성 요소가 뜨는 네임스페이스는 `tanzu-system-logging` 이다(values 의 `namespace` 기본값과 설치 문서의 확인 명령). (Package Reference, Install Fluent Bit Addon using VCF CLI, 9.0)
 
-### 판과 지원 등급 (3.8.0+20261021 기준)
+### 판과 지원 등급 (~~3.8.0+20261021~~ → 3.8.0+20261118 기준)
+
+- [근거] 3.8.0+20261118 지원 표에서 Fluent Bit 는 그대로 **Product** 등급이고 `5.1.2+vmware.2-vks.1` **한 판**이며, VKr 다섯 칸이 모두 Yes 다. 변경 설명은 「Base images bump up for vulnerability fixing」 한 줄이고, 업그레이드 경로 문구는 「Smooth upgrade from v4.0.8」에서 「Smooth upgrade from 4.0.x」로 바뀌었다. (9.1 VKS Add-ons Release Notes, 2026-12-13 확인)
+- [근거] 업스트림 판 번호는 그대로 5.1.2 다. 업스트림은 그 뒤 v5.1.3(2026-10-01)·v5.1.4(10-16)·v5.1.5(10-21)를 냈고, v5.1.3 에는 「security: harden input handling across core, http_server and plugins」 같은 보안 보강 PR 넷과 OS CVE 대응 기반 패키지 갱신이 있다. 정식 판 최신은 v5.2.1(2026-11-25)이다. (`gh api repos/fluent/fluent-bit/releases`, 2026-12-13)
+- [추론] VKS 의 `vmware.2` 는 노트상 기반 이미지 갱신뿐이라, 업스트림 5.1.3~5.1.5 의 Fluent Bit 자체 보안 고침이 들어갔는지는 공개 자료로 알 수 없다. 다음 묶음의 판 번호(5.1.3 이상이 되는지)로 확인한다.
+
+아래 목록과 표의 앞 줄들은 처음 쓸 때(3.8.0+20261021, 2026-10-31)의 기록이다.
 
 - [근거] 3.8.0+20261021 에서 Fluent Bit 는 **Product** 등급이고 `5.1.2+vmware.1-vks.1` **한 판**이다. VKr 과의 짝은 [공식 호환 매트릭스](https://interopmatrix.broadcom.com/)로 확인한다. 변경 내용은 「Base images bump to address vulnerabilities」, 업그레이드 경로는 「Smooth upgrade from v4.0.8」이다. (9.1 VKS Add-ons Release Notes)
 - [근거] Product 등급은 Broadcom 글로벌 지원이 설치·수명 주기·런타임 문제를 모두 받는다. (같은 출처의 Support Tiers)
@@ -57,6 +63,7 @@ flowchart LR
 | 3.7.0+20260827 | 5.0.9+vmware.1-vks.1 | 취약점 수정, 「4.0.x 에서 5.0.9 로」 매끄러운 업그레이드 |
 | 3.7.0+20260924 | 5.0.9+vmware.1-vks.1 | 변화 없음(지원 표에만 나옴) |
 | 3.8.0+20261021 | 5.1.2+vmware.1-vks.1 | 기반 이미지 취약점 수정 |
+| 3.8.0+20261118 | 5.1.2+vmware.2-vks.1 | 기반 이미지 취약점 수정, 업그레이드 경로 문구 「4.0.x 에서」 |
 
 - [근거] 3.6.0 묶음까지는 지원 표에 판이 여럿(4.2.3·4.2.2·4.1.1 …) 올라 있었는데, 3.7.0 이후 표에는 한 판만 있다. (같은 출처)
 - [추론] 「매끄러운 업그레이드」는 **패키지 설치가 실패하지 않는다**는 뜻이지 **사용자 설정 문자열이 5.x 에서 똑같이 동작한다**는 뜻이 아니다. values 안의 `[OUTPUT]`·`[FILTER]` 는 사용자가 쓴 것이라 업스트림 5.0 업그레이드 노트(아래 4절)를 직접 대조해야 한다.
@@ -92,7 +99,7 @@ flowchart LR
 
 ## 3. 실습
 
-> 이름(`wl-antrea`, `test-ns`, `fluent-bit`)과 판 `4.2.2+vmware.1-vks.1` 은 공식 문서의 예시 값이다. 3.8.0+20261021 의 판은 `5.1.2+vmware.1-vks.1` 이다. 자기 환경의 `vcf addon available list fluent-bit` 출력에서 고른다.
+> 이름(`wl-antrea`, `test-ns`, `fluent-bit`)과 판 `4.2.2+vmware.1-vks.1` 은 공식 문서의 예시 값이다. ~~3.8.0+20261021 의 판은 `5.1.2+vmware.1-vks.1` 이다.~~ → 3.8.0+20261118 의 판은 `5.1.2+vmware.2-vks.1` 이다. 자기 환경의 `vcf addon available list fluent-bit` 출력에서 고른다.
 > 받을 쪽 로그 서버 주소는 `<LOG_HOST>` 로 비워 두었다.
 
 ### 3.1 values 파일 만들기
@@ -333,7 +340,7 @@ docker run --rm -v "$PWD":/fluent-bit/etc:ro fluent/fluent-bit:5.1.2 \
 
 ### 4.x → 5.x 에서 사용자가 챙길 것
 
-[근거] VKS 는 3.7.0+20260618 에서 Fluent Bit 를 4.2.x → 5.0.5 로 올렸고, 3.8.0+20261021 은 5.1.2 다(1절 표). 업스트림 Upgrade notes 가 5.0·5.1 에서 사용자가 볼 것으로 꼽은 것 중 VKS 사용자에게 걸릴 만한 것만 추린다. (Fluent Bit 공식 매뉴얼 Upgrade notes, 2026-10-31 확인)
+[근거] VKS 는 3.7.0+20260618 에서 Fluent Bit 를 4.2.x → 5.0.5 로 올렸고, 3.8.0+20261021 은 5.1.2 다(1절 표). 3.8.0+20261118 도 업스트림 판은 5.1.2 다. 업스트림 Upgrade notes 가 5.0·5.1 에서 사용자가 볼 것으로 꼽은 것 중 VKS 사용자에게 걸릴 만한 것만 추린다. (Fluent Bit 공식 매뉴얼 Upgrade notes, 2026-10-31 확인)
 
 | 판 | 바뀐 점 | VKS 에서 걸리는 경우 [추론] |
 |---|---|---|
@@ -343,8 +350,11 @@ docker run --rm -v "$PWD":/fluent-bit/etc:ro fluent/fluent-bit:5.1.2 \
 | 5.0 | HTTP 계열 **입력**의 설정 이름이 `http_server.*` 로 통일(옛 이름은 별칭으로 계속 받음) | 기본 values 에는 HTTP 입력이 없다. 직접 넣었다면 새 이름으로 옮겨 둔다 |
 | 5.1 | Syslog 출력 `mode` 가 `tls`·`dtls` 도 받음(기존 `tcp` + `tls on` 조합은 그대로 동작) | 3.1 의 Syslog 예시는 영향 없음 |
 | 5.1 | 모든 입력이 자기 수집 속도를 재서 `fluentbit_input_rate_bytes`·`fluentbit_input_rate_records` 메트릭을 냄. 속도 제한(rate gate)은 켜야 동작 | 할 일 없음. 메트릭 이름이 늘어날 뿐 |
+| 5.1.3 | 입력에 `tls.verify_client_cert on` 과 `tls.verify off` 를 같이 쓰면, 5.1.2 이하는 클라이언트 인증서를 요구하지 않고 아무나 받았다. 5.1.3 부터는 인증서 검증을 강제한다 (2026-12-13 확인, 이 줄은 처음 쓸 때 표에 없었다) | VKS 3.8.0+20261118 은 아직 5.1.2 라 **옛 동작**이다. 기본 values 에는 TLS 수신 입력이 없지만, forward·http 입력을 mTLS 로 열었다면 지금은 인증서 없는 클라이언트도 붙고, 5.1.3 이상 판으로 올라가는 순간 그런 클라이언트가 끊긴다 (아래 흔한 실수 11) |
 
-[추론] 위 여섯 줄 가운데 Broadcom 릴리스 노트에 적힌 것은 하나도 없다. VKS 릴리스 노트는 업스트림 노트로 링크만 하므로, 메이저 판이 바뀌는 묶음(이번엔 3.7.0+20260618)으로 올리기 전에 자기 values 의 `[OUTPUT] Name` 목록을 뽑아 업스트림 Upgrade notes 와 한 줄씩 대조한다.
+[근거] 업스트림 Upgrade notes 에는 v5.2 절이 새로 생겼다. https 주소에 포트를 적으면 항상 TLS, NATS·File 출력 동작 변경, Forward·Syslog 입력의 Unix 소켓 심볼릭 링크 거부, `rewrite_tag` 를 출력 프로세서로 못 씀, HTTP 입력의 HTTP/1 헤더 32KiB 한도 같은 「더 엄격해진 검사」가 들어 있다. (Fluent Bit Upgrade notes, 2026-12-13 확인) [추론] 3.8.0+20261118 까지 VKS 는 5.2 를 싣지 않으므로 지금은 해당 없다. 다음 묶음에서 판이 5.2.x 로 오르면 이 절을 다시 열어 대조한다.
+
+[추론] 위 표의 ~~여섯~~ → 일곱 줄 가운데 Broadcom 릴리스 노트에 적힌 것은 하나도 없다. VKS 릴리스 노트는 업스트림 노트로 링크만 하므로, 메이저 판이 바뀌는 묶음(이번엔 3.7.0+20260618)으로 올리기 전에 자기 values 의 `[OUTPUT] Name` 목록을 뽑아 업스트림 Upgrade notes 와 한 줄씩 대조한다.
 
 ## 5. 흔한 실수
 
@@ -362,12 +372,13 @@ docker run --rm -v "$PWD":/fluent-bit/etc:ro fluent/fluent-bit:5.1.2 \
     - VCF Operations for Logs 예시는 `URI api/v2/events`, TLS 절 예시는 `URI /api/logs` 다.
     - Fluent Bit kubectl 문서는 `releaseFilter` 를 AddonConfig 에, Prometheus kubectl 문서는 AddonInstall 에 적는다(2절).
     - 레거시 문서의 확인 명령 `kubectl -n fluent-bit get all` 은 DaemonSet 이 있는 네임스페이스가 아니다(3.6).
-    - 예시 판 `4.2.2+vmware.1-vks.1` 은 3.8.0+20261021 의 `5.1.2+vmware.1-vks.1` 보다 메이저 판 하나가 옛것이다.
+    - 예시 판 `4.2.2+vmware.1-vks.1` 은 ~~3.8.0+20261021 의 `5.1.2+vmware.1-vks.1`~~ → 3.8.0+20261118 의 `5.1.2+vmware.2-vks.1` 보다 메이저 판 하나가 옛것이다.
+11. **업스트림 5.1 노트를 읽고 VKS 의 5.1.2 도 그렇다고 여긴다.** [근거] 업스트림 Upgrade notes 의 v5.1 절에는 5.1.3 부터 바뀐 `tls.verify_client_cert` 동작이 함께 실려 있고, VKS 3.8.0+20261118 의 업스트림 판은 5.1.2 다. [추론] 「5.1 이니 mTLS 가 강제된다」고 읽으면 틀린다. `tls.verify_client_cert on` 을 쓰는 입력이 있으면 `tls.verify off` 를 같이 두지 말고, 판이 5.1.3 이상으로 오르기 전에 클라이언트 인증서가 모두 준비됐는지 먼저 확인한다. 「5.1 절」 같은 묶음 제목보다 각 항목에 적힌 패치 판(`v5.1.3 and later`)을 본다.
 
 ## 6. 확인 문제
 
 1. 팀이 Package Reference 의 VCF Operations for Logs 예시를 values 에 그대로 붙여 깔았다. `vcf addon install list` 는 `READY True` 인데 로그가 안 온다. 가장 먼저 의심할 곳과 확인 순서를 근거와 함께 적어라.
-2. 3.6.0 묶음의 Fluent Bit 4.2.3 으로 클러스터 밖 Fluentd 집계기에 `forward` 출력을 쓰고 있다. 3.8.0+20261021 로 올리기 전에 values 에 넣을 한 줄과 그 이유, 그리고 Broadcom 릴리스 노트만 보고는 이것을 알 수 없는 이유를 적어라.
+2. 3.6.0 묶음의 Fluent Bit 4.2.3 으로 클러스터 밖 Fluentd 집계기에 `forward` 출력을 쓰고 있다. ~~3.8.0+20261021~~ → 3.8.0+20261118 로 올리기 전에 values 에 넣을 한 줄과 그 이유, 그리고 Broadcom 릴리스 노트만 보고는 이것을 알 수 없는 이유를 적어라.
 3. 레거시 패키지로 깐 Fluent Bit 를 지우려는데 실패한다. 설치 때 무엇을 잘못했을 가능성이 큰지, 그리고 처음부터 어떻게 깔았어야 하는지 명령 두 줄로 적어라.
 
 <details>
@@ -393,4 +404,8 @@ docker run --rm -v "$PWD":/fluent-bit/etc:ro fluent/fluent-bit:5.1.2 \
 - Fluent Bit 공식 매뉴얼
   - [Upgrade notes](https://docs.fluentbit.io/manual/installation/upgrade-notes) — v5.0·v5.1 절
   - [Classic mode: Format and schema](https://docs.fluentbit.io/manual/administration/configuring-fluent-bit/classic-mode/format-schema) — 「End-of-line comments aren't supported」
-- [Fluent Bit 업스트림 v5.1.2 릴리스](https://github.com/fluent/fluent-bit/releases/tag/v5.1.2) (2026-09-05 공개), [릴리스 목록](https://github.com/fluent/fluent-bit/releases) (최신 v5.1.5, 2026-10-21)
+- [Fluent Bit 업스트림 v5.1.2 릴리스](https://github.com/fluent/fluent-bit/releases/tag/v5.1.2) (2026-09-05 공개), [릴리스 목록](https://github.com/fluent/fluent-bit/releases) (~~최신 v5.1.5, 2026-10-21~~ → 2026-12-13 기준 정식 판 최신 v5.2.1, 2026-11-25)
+- 2026-12-13 판 반영 때 더 본 곳 (모두 2026-12-13 확인)
+  - [VKS Add-ons Release Notes (9.1)](https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-1/release-notes/vks-addons-release-notes.html) — 3.8.0+20261118 의 Fluent Bit 칸과 지원 표 (Last Updated November 25, 2026)
+  - Fluent Bit [v5.1.3](https://github.com/fluent/fluent-bit/releases/tag/v5.1.3)·[v5.1.4](https://github.com/fluent/fluent-bit/releases/tag/v5.1.4)·[v5.1.5](https://github.com/fluent/fluent-bit/releases/tag/v5.1.5)·[v5.2.1](https://github.com/fluent/fluent-bit/releases/tag/v5.2.1) 릴리스
+  - [Upgrade notes](https://docs.fluentbit.io/manual/installation/upgrade-notes) — v5.2·v5.2.1 절, v5.1 절의 `tls.verify_client_cert` 항목
