@@ -2,11 +2,11 @@
 
 > 커리큘럼: [CURRICULUM.md](CURRICULUM.md) · 앞 절: [07. Telegraf](07-telegraf.md) · 작성 2026-11-01
 > 등급: **[근거]** 출처에 그대로 있는 것, **[추론]** 여러 출처를 엮어 직접 내린 결론.
-> 기준 판: VKS Add-ons `3.8.0+20261021` (9.1 VKS Add-ons Release Notes, 2026-11-01 확인). 판 호환은 이 문서에서 정리하지 않는다. [공식 호환 매트릭스](https://interopmatrix.broadcom.com/)와 릴리스 노트를 직접 볼 것.
+> 기준 판: ~~VKS Add-ons `3.8.0+20261021` (9.1 VKS Add-ons Release Notes, 2026-11-01 확인)~~ → VKS Add-ons `3.8.0+20261118` (같은 릴리스 노트, 페이지 표기 Last Updated November 25, 2026, 2026-12-15 확인. 9.2 릴리스 노트 주소는 404). 판 호환은 이 문서에서 정리하지 않는다. [공식 호환 매트릭스](https://interopmatrix.broadcom.com/)와 릴리스 노트를 직접 볼 것.
 
 VKS 의 Velero 애드온은 **워크로드 클러스터 안에 Velero 서버와 node-agent 를 까는 패키지**다. 쿠버네티스 리소스(YAML)를 S3 호환 오브젝트 스토리지에 묶어 올리고, 영구 볼륨 데이터는 CSI 스냅숏을 떠서 같은 스토리지로 옮긴다.
 
-Velero 자체의 개념(백업 대상 지정, 복구, 한계)은 루트 [`../velero-csi-backup/`](../velero-csi-backup/)에 있다. 특히 [`02_velero_backup_restore.md`](../velero-csi-backup/02_velero_backup_restore.md)(백업·복구 명령)와 [`03_csi_snapshot_vsphere.md`](../velero-csi-backup/03_csi_snapshot_vsphere.md)(VolumeSnapshotClass, vSphere CSI 스냅숏)를 먼저 읽는다. 이 절은 그 위에서 세 가지만 판다. 첫째, **Supervisor 쪽 Velero(Velero vSphere Operator)와 VKS 클러스터 안의 Velero 애드온은 다른 물건**이라는 점. 둘째, 3.8.0+20261021 은 Velero **1.18 한 줄**만 주고, 업스트림에서 1.17 에 Restic 백업이 없어졌다는 점. 셋째, 공식 문서끼리 서로 어긋나는 곳이 많아 예시를 그대로 치면 안 된다는 점.
+Velero 자체의 개념(백업 대상 지정, 복구, 한계)은 루트 [`../velero-csi-backup/`](../velero-csi-backup/)에 있다. 특히 [`02_velero_backup_restore.md`](../velero-csi-backup/02_velero_backup_restore.md)(백업·복구 명령)와 [`03_csi_snapshot_vsphere.md`](../velero-csi-backup/03_csi_snapshot_vsphere.md)(VolumeSnapshotClass, vSphere CSI 스냅숏)를 먼저 읽는다. 이 절은 그 위에서 세 가지만 판다. 첫째, **Supervisor 쪽 Velero(Velero vSphere Operator)와 VKS 클러스터 안의 Velero 애드온은 다른 물건**이라는 점. 둘째, ~~3.8.0+20261021~~ → 3.8.0+20261118 도 Velero **1.18 한 줄**만 주고, 업스트림에서 1.17 에 Restic 백업이, 1.19 에 Restic 복구까지 없어졌다는 점. 셋째, 공식 문서끼리 서로 어긋나는 곳이 많아 예시를 그대로 치면 안 된다는 점.
 
 ---
 
@@ -61,9 +61,17 @@ flowchart LR
 - [근거] Data Manager 에 대해 Broadcom 문서와 업스트림 README 가 같은 경고를 단다: 「기능 시험만 했고 규모를 감당하도록 만들지 않았으며 성능을 약속하지 않는다. 업무상 중요한 애플리케이션을 운영 환경에서 백업하는 용도가 아니다.」
 - [근거] Supervisor 백업(vCenter 백업 기능)으로는 VKS **노드 VM** 만 되살린다. 그 위의 워크로드는 따로 백업하고 노드 복구 뒤에 복원해야 한다. (Backing Up and Restoring VKS Clusters and Workloads, 9.1 Supervisor 문서)
 - [근거] 업스트림 `velero-plugin-for-vsphere` 의 guest 클러스터 호환 표에서 플러그인 1.6.0 은 vSphere 9.0.2·9.1.0.0 / Kubernetes 1.33 에서 **Velero 1.15.2** 와 짝지어 있다. (docs/guest.md, 2026-11-01 확인)
-- [추론] 즉 VKS 클러스터에서 vSphere Plugin 스냅숏을 쓰려면 3.8.0+20261021 의 1.18 애드온이 아니라 Velero CLI 로 1.15 를 까는 옛 경로(Archived Velero Versions → Velero 1.15)로 가야 한다. 새로 설계한다면 공식 권고대로 **CSI 스냅숏 + 애드온** 경로가 기본이다. 이 절의 나머지는 그 경로만 다룬다.
+- [추론] 즉 VKS 클러스터에서 vSphere Plugin 스냅숏을 쓰려면 ~~3.8.0+20261021~~ → 3.8.0+20261118 의 1.18 애드온이 아니라 Velero CLI 로 1.15 를 까는 옛 경로(Archived Velero Versions → Velero 1.15)로 가야 한다. 새로 설계한다면 공식 권고대로 **CSI 스냅숏 + 애드온** 경로가 기본이다. 이 절의 나머지는 그 경로만 다룬다.
 
-### 판과 지원 등급 (3.8.0+20261021 기준)
+### 판과 지원 등급 (~~3.8.0+20261021~~ → 3.8.0+20261118 기준)
+
+- [근거] 3.8.0+20261118 지원 표에서 Velero 는 그대로 **Product** 등급이고 **`1.18.4+vmware.2-vks.1` 한 판**이며, VKr 1.37·1.36·1.35·1.34·1.33 다섯 칸이 모두 Yes 다. What's New 의 Velero 칸에는 「Upstream Release Notes」 링크와 「Smooth upgrade from 1.18.4+vmware.1-vks.1」 한 줄만 있고, 다른 애드온 칸에 붙은 「Go dependencies and base images bump up …」 같은 변경 설명이 **없다**. (9.1 VKS Add-ons Release Notes, 2026-12-15 확인)
+- [추론] 업스트림 판이 1.18.4 그대로이고 `vmware.1` → `vmware.2` 만 바뀌었으므로, 같은 묶음의 다른 애드온처럼 Broadcom 쪽 재빌드(의존성·기반 이미지)로 보인다. 변경 설명이 없어 공개 자료로는 확정할 수 없다.
+- [근거] 업스트림은 이 묶음 뒤에 v1.19.0(2026-11-23, Latest)과 v1.18.5(2026-11-30)를 냈다. v1.18.5 는 VGS 정리를 백업 마무리까지 미루는 것, VolumeGroupSnapshot API 판(v1/v1beta2/v1beta1)을 실행 중에 알아내는 것, **BSL 에서 변조된 데이터로 엉뚱한 실행이 일어나지 않도록 백업 동기화에서 덜 끝난 PodVolumeBackup 을 무시하는 것**, 기반 이미지의 OpenSSL CVE 수정을 담았다. 코드 리포는 v1.19 에서 `github.com/velero-io/velero` 로 옮겨 갔다(이미지·CLI 사용법은 그대로). (`gh release view v1.18.5`·`v1.19.0 -R vmware-tanzu/velero`, 2026-12-15)
+- [추론] `1.18.4+vmware.2` 는 업스트림 1.18.4 기반이라 v1.18.5 의 고침은 들어 있지 않은 것으로 읽힌다. Broadcom 이 따로 백포트했는지는 공개 자료에 없다.
+- [근거] 업스트림 README 호환 표는 1.18 을 그대로 Kubernetes 1.33.7·1.34.1·1.35.0 에서, 새 1.19 를 1.36.5·1.37.1 에서 시험했다고 적는다. (velero-io/velero README, 2026-12-15)
+
+아래 세 줄은 3.8.0+20261021 때(2026-11-01) 적은 것이다.
 
 - [근거] 3.8.0+20261021 에서 Velero 는 **Product** 등급이고 **`1.18.4+vmware.1-vks.1` 한 판**이다. VKr 과의 짝은 [공식 호환 매트릭스](https://interopmatrix.broadcom.com/)로 확인한다. What's New 의 내용은 「Smooth upgrade from 1.18.3+vmware.1-vks.1」뿐이다. (9.1 VKS Add-ons Release Notes)
 - [근거] 업스트림 v1.18.4 는 2026-09-28 에 나왔고 2026-11-01 현재 업스트림 최신이다. 업스트림 README 의 호환 표에서 1.18 은 Kubernetes 1.33.7·1.34.1·1.35.0 에서 시험했다. (`gh release list -R vmware-tanzu/velero`, README, 2026-11-01)
@@ -82,6 +90,7 @@ flowchart LR
 | 3.7.0+20260827 | 1.18.2+vmware.2 | Go 의존성·Photon 기반 이미지 취약점 수정 |
 | 3.7.0+20260924 | 1.18.3+vmware.1 | 리소스 정책의 세밀한 백업·복구 필터, `--global-backup-volume-policies-configmap` 서버 플래그 |
 | 3.8.0+20261021 | 1.18.4+vmware.1 | 1.18.3 에서 매끄러운 업그레이드 |
+| 3.8.0+20261118 | 1.18.4+vmware.2 | 1.18.4+vmware.1 에서 매끄러운 업그레이드. 변경 설명 없음 |
 
 - [근거] 3.6.0+20260320 과 3.6.0+20260521 의 What's New 에는 Velero 칸이 없다. 3.7.0 이후 묶음에는 「Packages Removed」 절 자체가 없다. (같은 출처)
 - [추론] 그래서 1.16·1.17 은 「제거」 공지 없이 지원 표에서만 빠졌다. 1.17 이하를 쓰던 클러스터는 저장소를 3.7.0+20260723 이후로 올리기 **전에** 1.18 로 올려 둔다. 3.5.0 의 Packages Removed 절이 「깔려 있으면 저장소를 올리기 전에 새 판으로 올리라」고 한 것과 같은 이치다.
@@ -116,7 +125,7 @@ flowchart LR
 
 ## 3. 실습
 
-> 이름(`wl-antrea`, `test-ns`, `velero-package`)과 판 `1.18.1+vmware.1` 은 공식 문서의 예시 값이다. 3.8.0+20261021 의 판은 `1.18.4+vmware.1-vks.1` 이다. 자기 환경의 `vcf addon available list velero` 출력에서 고른다. 버킷 이름·주소·키는 모두 자리표시자다.
+> 이름(`wl-antrea`, `test-ns`, `velero-package`)과 판 `1.18.1+vmware.1` 은 공식 문서의 예시 값이다. ~~3.8.0+20261021 의 판은 `1.18.4+vmware.1-vks.1` 이다~~ → 3.8.0+20261118 의 판은 `1.18.4+vmware.2-vks.1` 이다. 자기 환경의 `vcf addon available list velero` 출력에서 고른다. 버킷 이름·주소·키는 모두 자리표시자다.
 
 ### 3.1 values 파일 만들기
 
@@ -285,11 +294,11 @@ KUBECONFIG=./kc-dummy velero install --provider aws --bucket b --secret-file ./c
 
 ## 4. 업스트림 Helm 설치와 다른 점
 
-[근거] 업스트림 Helm 설치는 루트 [`../k8s-addon.sh`](../k8s-addon.sh) 의 `addon_velero_minio` 함수에 있다. `vmware-tanzu/velero` 차트를 `12.2.2`(Velero 1.18.2)로 고정해 깔고, 그 짝인 AWS 플러그인 `velero-plugin-for-aws:v1.14.4` 를 initContainer 로 넣고, `deployNodeAgent=true` 로 node-agent 를 켠다. 2026-11-01 현재 그 차트는 `12.2.2`(appVersion 1.18.2)다. (`vmware-tanzu/helm-charts` 의 `charts/velero/Chart.yaml`)
+[근거] 업스트림 Helm 설치는 루트 [`../k8s-addon.sh`](../k8s-addon.sh) 의 `addon_velero_minio` 함수에 있다. `vmware-tanzu/velero` 차트를 `12.2.2`(Velero 1.18.2)로 고정해 깔고, 그 짝인 AWS 플러그인 `velero-plugin-for-aws:v1.14.4` 를 initContainer 로 넣고, `deployNodeAgent=true` 로 node-agent 를 켠다. 2026-11-01 현재 그 차트는 `12.2.2`(appVersion 1.18.2)다. 2026-12-15 에는 차트가 `12.2.5` 까지 나왔지만 appVersion 은 그대로 1.18.2 다. (`vmware-tanzu/helm-charts` 의 `charts/velero/Chart.yaml`, `gh release list -R vmware-tanzu/helm-charts`)
 
 | | VKS Velero 애드온 | 업스트림 Helm 차트 |
 |---|---|---|
-| 판 | 1.18.4+vmware.1-vks.1 (업스트림 1.18.4 기반, FIPS 변경) | 차트 12.2.2 / appVersion 1.18.2 |
+| 판 | ~~1.18.4+vmware.1-vks.1~~ → 1.18.4+vmware.2-vks.1 (업스트림 1.18.4 기반, FIPS 변경) | 차트 12.2.2 / appVersion 1.18.2 (2026-12-15 최신 차트 12.2.5 도 appVersion 1.18.2) |
 | AWS 플러그인 | 기본 포함, values 에 적지 않음 | `initContainers` 로 직접, 판도 직접 맞춤 |
 | BSL | `backupStorageLocation` 한 개, provider 는 aws 만 | `configuration.backupStorageLocation[]` 여럿 |
 | node-agent·data mover 설정 | `nodeAgent.config.*` 가 node-agent ConfigMap 으로 [추론] | 차트 values 나 ConfigMap 을 직접 |
@@ -306,7 +315,7 @@ KUBECONFIG=./kc-dummy velero install --provider aws --bucket b --secret-file ./c
 2. **Data Manager 로 운영 백업을 한다.** [근거] Broadcom 문서와 업스트림 README 모두 「업무상 중요한 운영 애플리케이션용이 아니다」라고 적었다.
 3. **CSI 와 vSphere Plugin 을 한 Velero 에 같이 켠다.** [근거] 한 설치에서 둘을 함께 켤 수 없다. [근거] 업스트림 guest 호환 표에서 vSphere Plugin 1.6.0 은 Velero 1.15.2 와 짝이다. [추론] 1.18 애드온에 vSphere 플러그인 이미지를 `velero.plugins` 로 얹는 것은 문서가 받쳐 주지 않는 조합이다.
 4. **`--snapshot-volumes` 만으로 오브젝트 스토리지까지 갔다고 믿는다.** [근거] 업스트림은 데이터 이동에 `--snapshot-move-data`(또는 서버 `--default-snapshot-move-data`)를 요구한다. 1.18 Broadcom 백업 문서의 명령에는 둘 다 없고, Package Reference 에도 그 칸이 없다. [추론] 3.4 의 `args` 와 3.5 의 `datauploads` 로 확인하기 전에는 「데이터가 S3 에 있다」고 쓰지 않는다.
-5. **Restic 으로 FS 백업을 하려 한다.** [근거] Broadcom 개요는 「1.12 에서 기본 업로더가 Kopia, 1.15 에서 Restic 폐기 예고」까지만 적었다. 업스트림 1.17.0 은 Breaking change 로 Restic 경로의 **백업을 없앴고** `--uploader-type=restic` 은 유효하지 않으며, 옛 Restic 백업에서의 복구는 **v1.19 까지만** 된다. 3.6 실측도 `invalid uploader type 'restic'` 이다. [추론] 3.8.0+20261021 은 1.18 만 주므로 Restic 백업은 VKS 애드온으로 만들 수 없다. 옛 Restic 백업이 있으면 1.19 로 가기 전에 Kopia 로 새로 떠 둔다.
+5. **Restic 으로 FS 백업을 하려 한다.** [근거] Broadcom 개요는 「1.12 에서 기본 업로더가 Kopia, 1.15 에서 Restic 폐기 예고」까지만 적었다. 업스트림 1.17.0 은 Breaking change 로 Restic 경로의 **백업을 없앴고** `--uploader-type=restic` 은 유효하지 않으며, 옛 Restic 백업에서의 복구는 ~~**v1.19 까지만** 된다~~ → 「until v1.19」라고 적었다. 2026-12-15 정정: 업스트림 v1.19.0 Breaking Changes 「Restic removal」은 1.19 에서 Restic 경로를 **완전히 없앴고**, Restic 백업에서의 복구를 `FailedValidation` 으로 막고, 백업 동기화가 그 백업을 무시해(버킷에는 남아도 클러스터에 안 보임), 이미 클러스터에 있던 Restic 백업은 지우기 요청도 실패한다고 적는다. 즉 Restic 백업을 복구할 수 있는 마지막 줄기는 **1.18** 이다. 3.6 실측도 `invalid uploader type 'restic'` 이다. [추론] ~~3.8.0+20261021~~ → 3.8.0+20261118 도 1.18 만 주므로 Restic 백업은 VKS 애드온으로 만들 수 없다. 옛 Restic 백업이 있으면 VKS 애드온이 1.19 로 오르기 전에, 1.18 에서 복구해 Kopia 나 CSI 로 새로 떠 둔다.
 6. **CSI 플러그인을 따로 넣는다.** [근거] 업스트림 1.14.0 Breaking change: CSI 플러그인이 Velero 본체에 합쳐졌고 `--plugins` 로 넣지 말라. Broadcom 버전 표는 이를 「v1.15 부터」라고 적었고, 정작 Archived 1.15 CLI 설치 문서는 `velero-plugin-for-csi` 를 `--plugins` 에 넣는다(10번). [추론] 1.18 에서는 `features: [EnableCSI]` 만으로 된다.
 7. **블록 모드 볼륨에서 `nodeAgent.privileged` 를 그대로 둔다.** [근거] 기본 false 이고 「블록 디바이스 백업에 필요」하다고 적혀 있다. 비교 표의 CSI 「Block mode backup: yes*」도 블록 모드 볼륨만이라는 단서가 붙는다.
 8. **node-agent 를 끄고 CSI 데이터 이동을 기대한다.** [근거] 업스트림은 내장 data mover 에 node-agent 가 꼭 있어야 한다고 하고, 1.18.3 부터 「data mover 를 요청했는데 node-agent Pod 가 없으면 백업 검증을 실패시킨다」(#10360). [추론] `nodeAgent.enableOnLinux: false` 로 두면 CSI 데이터 이동 백업이 바로 FailedValidation 이 된다.
@@ -319,19 +328,22 @@ KUBECONFIG=./kc-dummy velero install --provider aws --bucket b --secret-file ./c
     - Package Reference 의 예시는 `nodeAgent.config.cachePVC`, 표의 예시는 `nodeAgent.cachePVC` 다. 예시에 있는 `velero.enableVcfPlugin`·`vks_cluster_version`·`resourcePolicies` 는 표에 설명이 없다. credential 예시에 자리표시자 대신 MinIO 기본 계정 값을 그대로 적었다.
     - 릴리스 노트: 3.7.0+20260618 의 1.17.2+vmware.3 은 「1.16.4+vmware.1-vks.1 에서 매끄러운 업그레이드」라 적었지만 1.16.4 는 어느 지원 표에도 없다. 3.7.0+20260723 의 1.18.2+vmware.1 은 「1.18.1+vmware.2-vks.1 에서」라 적었지만 앞 묶음은 1.18.1+vmware.1 이다. 1.16·1.17 은 Packages Removed 없이 표에서 빠졌다.
     - Supervisor 쪽 Step 4 는 Operator 1.8 을 고르라면서 예시 설정의 이미지는 `velero-plugin-for-vsphere:v1.6.0`·`velero-plugin-for-aws:v1.6.1` 이다. Step 5 는 `s3-credentials` 파일을 만들게 해 놓고 명령은 `--secret-file ~/.aws/credentials` 를 쓴다. 확인 출력의 판은 `v1.13.2_vmware.3` 이다.
+    - 위 어긋남은 2026-11-01 기준이다. 3.8.0+20261118 의 What's New Velero 칸은 다른 애드온과 달리 변경 설명 없이 업그레이드 경로만 적었다(2026-12-15 확인).
     - Archived 1.15 CLI 설치 문서(CSI)가 `velero-plugin-for-csi` 를 `--plugins` 에 넣는다. 같은 판의 vSphere Plugin 문서는 Namespace 를 `kubectl apply -n velero` 로 만든다.
+
+11. **업스트림 1.19 문서를 보고 VKS 애드온도 그렇게 동작한다고 여긴다.** [근거] 업스트림 v1.19.0(2026-11-23)의 Breaking Changes 는 다섯 가지다. 리포 경로가 `velero-io/velero` 로 바뀜, Restic 경로 완전 제거(5번), data mover 준비 대기열 기본 길이 5(전에는 제한 없음), 새 Kopia 저장소의 해시가 `BLAKE2B-256-128` 에서 `HMAC-SHA256-128` 로 바뀜(기존 저장소는 그대로), BSL·VSL 의 `spec.config.credentialsFile` 무시(Secret 의 `spec.credential` 로 옮길 것). [근거] 3.8.0+20261118 의 VKS 애드온은 아직 1.18.4 기반 한 판이다(9.1 VKS Add-ons Release Notes, 2026-12-15 확인). [추론] 그래서 이 다섯 가지는 아직 해당 없다. velero.io 의 `latest` 문서는 1.19 를 가리키니 `v1.18` 문서를 본다. 애드온 values 의 `credential` 은 Secret 으로 들어가는 모양이라 `credentialsFile` 변경에 걸릴 가능성은 낮아 보이지만, 패키지 원본으로 확인하지 않았다. VKS 가 1.19 로 오르면 이 항목과 5번을 다시 대조한다.
 
 ## 6. 확인 문제
 
-1. 운영팀이 「Supervisor 에 Velero vSphere Operator 를 켰고 Data Manager VM 도 배포했으니 VKS 클러스터 `wl-antrea` 의 StatefulSet 도 백업되고 있다」고 한다. 이 말에서 틀린 곳 두 가지와, 3.8.0+20261021 기준으로 권장 경로를 근거와 함께 적어라.
-2. 3.6.0 묶음에서 Velero 1.17.2 애드온으로 `--default-volumes-to-fs-backup` 백업을 매일 돌리고 있다. 예전 1.13 시절의 Restic 백업도 버킷에 남아 있다. 저장소를 3.8.0+20261021 로 올리고 1.18.4 로 가려 할 때 순서와, 옛 Restic 백업에 대해 미리 할 일을 적어라.
+1. 운영팀이 「Supervisor 에 Velero vSphere Operator 를 켰고 Data Manager VM 도 배포했으니 VKS 클러스터 `wl-antrea` 의 StatefulSet 도 백업되고 있다」고 한다. 이 말에서 틀린 곳 두 가지와, ~~3.8.0+20261021~~ → 3.8.0+20261118 기준으로 권장 경로를 근거와 함께 적어라.
+2. 3.6.0 묶음에서 Velero 1.17.2 애드온으로 `--default-volumes-to-fs-backup` 백업을 매일 돌리고 있다. 예전 1.13 시절의 Restic 백업도 버킷에 남아 있다. 저장소를 ~~3.8.0+20261021~~ → 3.8.0+20261118 로 올리고 ~~1.18.4~~ → 1.18.4+vmware.2 로 가려 할 때 순서와, 옛 Restic 백업에 대해 미리 할 일을 적어라.
 3. 공식 1.18 문서대로 `velero backup create bk1 --include-namespaces test-app --snapshot-volumes --wait` 를 돌렸더니 `Completed` 가 떴다. 「PV 데이터가 MinIO 에 있다」고 보고하기 전에 무엇을 확인해야 하고, 왜 그런지 적어라.
 
 <details>
 <summary>풀이</summary>
 
-1. (가) Operator 경로는 폐기 예정이고 vSphere Plugin 스냅숏만 된다. VKS 워크로드를 백업하려면 그 클러스터 안에도 Velero 가 따로 깔려 있어야 한다. Supervisor·vCenter 백업은 노드 VM 만 되살린다. (나) Data Manager 는 「업무상 중요한 운영 애플리케이션용이 아니다」. 권장 경로는 `wl-antrea` 에 Velero 애드온 `1.18.4+vmware.1-vks.1` 을 Add-on Management 로 깔고 CSI 스냅숏 방법을 쓰는 것(Methods 문서의 「표준 패키지, 1.16 이상 권장」, 개요의 「CSI 스냅숏 권장」).
-2. 1.17 이하는 3.7.0+20260723 부터 지원 표에서 빠졌으므로, 저장소를 올리기 전에 3.7.0+20260618 처럼 1.18 과 1.17 이 같이 있는 묶음에서 1.18 로 먼저 올린다(1.18.1 은 1.17.2+vmware.2 에서 매끄러운 업그레이드). 그다음 1.18.4 까지 올린다. FS 백업은 1.12 부터 기본이 Kopia 라 계속 돈다. 옛 Restic 백업은 업스트림 기준 v1.19 까지만 복구된다. 지켜야 할 백업이면 1.18 일 때 복구해 Kopia 나 CSI 로 다시 떠 두고, 보존 기한을 다시 정한다.
+1. (가) Operator 경로는 폐기 예정이고 vSphere Plugin 스냅숏만 된다. VKS 워크로드를 백업하려면 그 클러스터 안에도 Velero 가 따로 깔려 있어야 한다. Supervisor·vCenter 백업은 노드 VM 만 되살린다. (나) Data Manager 는 「업무상 중요한 운영 애플리케이션용이 아니다」. 권장 경로는 `wl-antrea` 에 Velero 애드온 ~~`1.18.4+vmware.1-vks.1`~~ → `1.18.4+vmware.2-vks.1` 을 Add-on Management 로 깔고 CSI 스냅숏 방법을 쓰는 것(Methods 문서의 「표준 패키지, 1.16 이상 권장」, 개요의 「CSI 스냅숏 권장」).
+2. 1.17 이하는 3.7.0+20260723 부터 지원 표에서 빠졌으므로, 저장소를 올리기 전에 3.7.0+20260618 처럼 1.18 과 1.17 이 같이 있는 묶음에서 1.18 로 먼저 올린다(1.18.1 은 1.17.2+vmware.2 에서 매끄러운 업그레이드). 그다음 ~~1.18.4~~ → 1.18.4+vmware.2 까지 올린다(1.18.4+vmware.1 에서 매끄러운 업그레이드). FS 백업은 1.12 부터 기본이 Kopia 라 계속 돈다. 옛 Restic 백업은 ~~업스트림 기준 v1.19 까지만 복구된다~~ → 업스트림 1.19.0 에서 복구가 `FailedValidation` 으로 막히므로 1.18 까지만 복구된다. 지켜야 할 백업이면 1.18 일 때 복구해 Kopia 나 CSI 로 다시 떠 두고, 보존 기한을 다시 정한다.
 3. `velero backup describe bk1 --details` 의 볼륨 항목과 `kubectl -n velero get datauploads` 를 본다. 그리고 `velero` Deployment 의 `args` 에 `--default-snapshot-move-data` 가 있는지 본다. 업스트림에서 CSI 스냅숏 데이터를 오브젝트 스토리지로 옮기려면 `--snapshot-move-data` 나 서버 기본값이 필요한데, 공식 1.18 명령에는 그게 없고 Package Reference 에도 칸이 없다. DataUpload 가 없으면 스냅숏은 vSphere 데이터스토어에만 있다. 다음 백업부터는 `--snapshot-move-data` 를 명시한다.
 
 </details>
@@ -350,9 +362,9 @@ KUBECONFIG=./kc-dummy velero install --provider aws --bucket b --secret-file ./c
 - Broadcom TechDocs, VCF 9.1 vSphere Supervisor Installation and Configuration (Last Updated October 29, 2026)
   - [Installing and Configuring the Velero Plugin for vSphere on a Supervisor](https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-9-0-and-later/9-1/vsphere-supervisor-installation-and-configuration/backing-up-and-restoring-vsphere-supervisor/installing-and-configuring-the-velero-plugin-for-vsphere-on-a-supervisor.html), [Install and Configure the Velero Plugin Version 1.8.x](https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-9-0-and-later/9-1/vsphere-supervisor-installation-and-configuration/backing-up-and-restoring-vsphere-supervisor/installing-and-configuring-the-velero-plugin-for-vsphere-on-a-supervisor/install-and-configure-the-velero-plugin.html) 과 그 아래 Step 2·4·5
   - [Backing Up and Restoring VKS Clusters and Workloads](https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-9-0-and-later/9-1/vsphere-supervisor-installation-and-configuration/backing-up-and-restoring-vsphere-supervisor/backing-up-and-restoring-tkg-service-clusters-and-workloads.html)
-- [VKS Add-ons Release Notes (9.1)](https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-1/release-notes/vks-addons-release-notes.html) — 3.5.0+20251022 ~ 3.8.0+20261021 의 Velero 칸, 지원 표, Packages Removed
+- [VKS Add-ons Release Notes (9.1)](https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-1/release-notes/vks-addons-release-notes.html) — 3.5.0+20251022 ~ 3.8.0+20261021 의 Velero 칸, 지원 표, Packages Removed → 2026-12-15 다시 확인: Last Updated November 25, 2026, 3.8.0+20261118 의 Velero 칸·지원 표
 - Velero 업스트림
-  - 릴리스: [v1.14.0](https://github.com/vmware-tanzu/velero/releases/tag/v1.14.0) (2024-06-18, CSI 플러그인 통합), [v1.15.0](https://github.com/vmware-tanzu/velero/releases/tag/v1.15.0) (2024-11-06, Restic 폐기 예고), [v1.17.0](https://github.com/vmware-tanzu/velero/releases/tag/v1.17.0) (2025-09-15, Restic 백업 제거), [v1.18.0](https://github.com/vmware-tanzu/velero/releases/tag/v1.18.0) (2026-03-06), [v1.18.3](https://github.com/vmware-tanzu/velero/releases/tag/v1.18.3) (2026-09-21, #10360), [v1.18.4](https://github.com/vmware-tanzu/velero/releases/tag/v1.18.4) (2026-09-28)
+  - 릴리스: [v1.14.0](https://github.com/vmware-tanzu/velero/releases/tag/v1.14.0) (2024-06-18, CSI 플러그인 통합), [v1.15.0](https://github.com/vmware-tanzu/velero/releases/tag/v1.15.0) (2024-11-06, Restic 폐기 예고), [v1.17.0](https://github.com/vmware-tanzu/velero/releases/tag/v1.17.0) (2025-09-15, Restic 백업 제거), [v1.18.0](https://github.com/vmware-tanzu/velero/releases/tag/v1.18.0) (2026-03-06), [v1.18.3](https://github.com/vmware-tanzu/velero/releases/tag/v1.18.3) (2026-09-21, #10360), [v1.18.4](https://github.com/vmware-tanzu/velero/releases/tag/v1.18.4) (2026-09-28) → 2026-12-15 추가: [v1.19.0](https://github.com/velero-io/velero/releases/tag/v1.19.0) (2026-11-23, Restic 완전 제거 등 Breaking Changes 다섯), [v1.18.5](https://github.com/velero-io/velero/releases/tag/v1.18.5) (2026-11-30)
   - [README 호환 표](https://github.com/vmware-tanzu/velero#velero-compatibility-matrix), [Upgrading to Velero 1.18](https://velero.io/docs/v1.18/upgrade-to-1.18/), [CSI Snapshot Data Movement](https://velero.io/docs/v1.18/csi-snapshot-data-movement/), [CSI Snapshot Support](https://velero.io/docs/v1.18/csi/)
   - [velero-plugin-for-aws 호환 표](https://github.com/vmware-tanzu/velero-plugin-for-aws#compatibility), [velero-plugin-for-vsphere README](https://github.com/vmware-tanzu/velero-plugin-for-vsphere)·[docs/guest.md](https://github.com/vmware-tanzu/velero-plugin-for-vsphere/blob/main/docs/guest.md), [helm-charts `charts/velero`](https://github.com/vmware-tanzu/helm-charts/tree/main/charts/velero) (12.2.2)
 
