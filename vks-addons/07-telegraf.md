@@ -2,7 +2,7 @@
 
 > 커리큘럼: [CURRICULUM.md](CURRICULUM.md) · 앞 절: [06. Fluent Bit](06-fluent-bit.md) · 작성 2026-10-31
 > 등급: **[근거]** 출처에 그대로 있는 것, **[추론]** 여러 출처를 엮어 직접 내린 결론.
-> 기준 판: VKS Add-ons `3.8.0+20261021` (9.1 VKS Add-ons Release Notes, 페이지 표기 Last Updated October 26, 2026, 2026-10-31 확인). 판 호환은 이 문서에서 정리하지 않는다. [공식 호환 매트릭스](https://interopmatrix.broadcom.com/)와 릴리스 노트를 직접 볼 것.
+> 기준 판: ~~VKS Add-ons `3.8.0+20261021` (9.1 VKS Add-ons Release Notes, 페이지 표기 Last Updated October 26, 2026, 2026-10-31 확인)~~ → VKS Add-ons `3.8.0+20261118` (같은 릴리스 노트, 페이지 표기 Last Updated November 25, 2026, 2026-12-15 확인. 9.2 릴리스 노트 주소는 404). 판 호환은 이 문서에서 정리하지 않는다. [공식 호환 매트릭스](https://interopmatrix.broadcom.com/)와 릴리스 노트를 직접 볼 것.
 
 VKS 의 Telegraf 애드온은 **메트릭을 모아서 어딘가로 밀어 보내는(push) 에이전트**다. 저장도, 질의도, 경보도 하지 않는다. VKS 에서 이 애드온이 있는 가장 큰 이유는 **VCF Operations 가 VKS 클러스터를 모니터링할 때 Prometheus 와 함께 요구하는 짝**이라는 점이다.
 
@@ -58,7 +58,13 @@ flowchart LR
 - [근거] Broadcom KB 428124 는 VKS 의 Telegraf 에이전트가 메트릭을 보고할 때 cloud proxy 와 supervisor-management-proxy 에 `POST /arc/tkgs/metric` 요청이 찍히는 것을 보여 준다. [추론] 즉 VCF Operations 쪽 경로에서 Telegraf 는 **밀어 보내는 쪽**이고, 그 출력 설정은 values 의 `isMetricProxyConfigured`(또는 9.1 이전 판의 `endpointIP`·`endpointPort`, 5절 9번)가 바꾼다. 패키지 참조 문서의 파라미터 표에는 file 출력만 나오고 이 출력의 모양은 적혀 있지 않다.
 - [추론] 혼자 쓰는 클러스터에서 「대시보드를 보고 싶다」면 Telegraf 가 아니라 Prometheus(+ 별도 Grafana)다. Telegraf 는 받을 쪽(VCF Operations, InfluxDB 등)이 있을 때 쓴다.
 
-### 판과 지원 등급 (3.8.0+20261021 기준)
+### 판과 지원 등급 (~~3.8.0+20261021~~ → 3.8.0+20261118 기준)
+
+- [근거] 3.8.0+20261118 지원 표에서 Telegraf 는 그대로 **Product** 등급이고 `1.39.3+vmware.3-vks.1` **한 판**이며, VKr 1.37·1.36·1.35·1.34·1.33 다섯 칸이 모두 Yes 다. 변경 설명은 「Go dependencies and base images bump up for vulnerability Fixing」 한 줄이고, 업그레이드 경로는 「Smooth upgrade from 1.39.3+vmware.2-vks.1」과, 앞 판들과 같은 「1.36.4+vmware.1-vks.1 이상에서, 폐기된 웹훅 플러그인을 안 쓰고 최소 TLS 1.2 를 이미 만족하면」 매끄러운 업그레이드, 그리고 같은 「Conditional Action Required」 문구다. (9.1 VKS Add-ons Release Notes, 2026-12-15 확인)
+- [근거] 업스트림 `release-1.39` 가지의 마지막 커밋은 2026-08-10 이고 `v1.39.3...release-1.39` 비교의 ahead_by 는 0 이다. 즉 업스트림 1.39 줄기는 v1.39.3 뒤로 새 패치가 없다. 업스트림은 그 뒤 v1.40.3(2026-11-02)·v1.40.4(11-23)를 냈고, 2026-12-14 에 v1.41.0 을 냈다. (`gh api repos/influxdata/telegraf/compare/v1.39.3...release-1.39`, `gh release list -R influxdata/telegraf`, 2026-12-15)
+- [추론] 그래서 `vmware.3` 은 업스트림 Telegraf 코드 변경이 아니라 Broadcom 쪽 의존성·기반 이미지 재빌드로 보인다(패키지 원본은 이번 회차에 대조하지 않음). 업스트림이 1.40·1.41 로 옮겨 간 동안 VKS 는 1.39.3 위에 머물러 있으니, 업스트림 1.40 이후의 Telegraf 자체 버그 수정은 VKS 판에 없다고 보고 다음 묶음의 판 번호(1.40 이상이 되는지)를 본다.
+
+아래 목록과 표의 앞 줄들은 처음 쓸 때(3.8.0+20261021, 2026-10-31)의 기록이다.
 
 - [근거] 3.8.0+20261021 에서 Telegraf 는 **Product** 등급이고 `1.39.3+vmware.2-vks.1` **한 판**이다. VKr 과의 짝은 [공식 호환 매트릭스](https://interopmatrix.broadcom.com/)로 확인한다. 변경 내용은 「Go dependencies and base images bump to address vulnerabilities」. (9.1 VKS Add-ons Release Notes)
 - [근거] 업스트림 Telegraf v1.39.3 은 2026-08-10 에 나왔고, 2026-10-31 현재 업스트림 최신은 v1.40.2(2026-10-12)다. (`gh release list -R influxdata/telegraf`, 2026-10-31)
@@ -76,6 +82,7 @@ flowchart LR
 | 3.7.0+20260827 | 1.39.2+vmware.1-vks.1 | Go 의존성·Photon 기반 이미지 취약점 수정 |
 | 3.7.0+20260924 | 1.39.3+vmware.1-vks.1 | Go 의존성 취약점 수정 |
 | 3.8.0+20261021 | 1.39.3+vmware.2-vks.1 | Go 의존성·기반 이미지 취약점 수정 |
+| 3.8.0+20261118 | 1.39.3+vmware.3-vks.1 | Go 의존성·기반 이미지 취약점 수정, 업그레이드 경로·조건부 조치 문구는 그대로 |
 
 - [근거] 3.6.0+20260320 과 3.6.0+20260521 의 What's New 에는 Telegraf 칸이 없고, 지원 표에만 각각 1.37.1·1.36.4, 1.37.3·1.37.1 두 판이 있다. 3.7.0 이후 표에는 한 판씩만 있다. (같은 출처)
 - [근거] 3.7.0+20260723 이후 묶음의 업그레이드 경로 문구는 모두 같다: 「폐기된 웹훅 플러그인을 안 쓰고 환경이 이미 TLS 1.2 이상이면 1.36.4+vmware.1-vks.1 이상에서 매끄럽게 업그레이드. 그렇지 않으면 data values 에서 폐기 플러그인을 지우거나 TLS 설정을 올린 뒤 다시 설치·업그레이드.」 (같은 출처)
@@ -117,7 +124,7 @@ metadata:
 
 ## 3. 실습
 
-> 이름(`wl-antrea`, `test-ns`, `telegraf-installed`)과 판 `1.35.4+vmware.1-vks.1` 은 공식 문서의 예시 값이다. 3.8.0+20261021 의 판은 `1.39.3+vmware.2-vks.1` 이다. 자기 환경의 `vcf addon available list telegraf` 출력에서 고른다.
+> 이름(`wl-antrea`, `test-ns`, `telegraf-installed`)과 판 `1.35.4+vmware.1-vks.1` 은 공식 문서의 예시 값이다. ~~3.8.0+20261021 의 판은 `1.39.3+vmware.2-vks.1` 이다.~~ → 3.8.0+20261118 의 판은 `1.39.3+vmware.3-vks.1` 이다(2026-12-15 확인). 자기 환경의 `vcf addon available list telegraf` 출력에서 고른다.
 
 ### 3.1 values 파일 만들기
 
@@ -295,18 +302,18 @@ docker run --rm -v "$PWD/telegraf-ds.conf":/etc/telegraf/telegraf.conf:ro \
 
 ## 4. 업스트림 Helm 설치와 다른 점
 
-[근거] 루트 [`../k8s-addon.sh`](../k8s-addon.sh) 에는 Telegraf 메뉴가 없다(2026-10-31 `grep -i telegraf` 0건). 업스트림은 InfluxData 의 Helm 차트를 쓴다. Deployment 형 `telegraf` 차트(1.8.78)와 DaemonSet 형 `telegraf-ds` 차트(1.1.57)가 따로 있고 둘 다 appVersion 1.40.2 다. (`influxdata/helm-charts` 의 `charts/*/Chart.yaml`, 2026-10-31 확인)
+[근거] 루트 [`../k8s-addon.sh`](../k8s-addon.sh) 에는 Telegraf 메뉴가 없다(2026-10-31 `grep -i telegraf` 0건). 업스트림은 InfluxData 의 Helm 차트를 쓴다. Deployment 형 `telegraf` 차트(~~1.8.78~~ → 1.8.79)와 DaemonSet 형 `telegraf-ds` 차트(~~1.1.57~~ → 1.1.58)가 따로 있고 둘 다 appVersion ~~1.40.2~~ → 1.40.4 다. (`influxdata/helm-charts` 의 `charts/*/Chart.yaml`, 2026-10-31 확인, 2026-12-15 다시 확인. 업스트림 v1.41.0 은 2026-12-14 에 나왔지만 차트는 아직 1.40.4)
 
 | | VKS Telegraf 애드온 | 업스트림 `influxdata/telegraf`·`telegraf-ds` 차트 |
 |---|---|---|
 | 형태 | Deployment + DaemonSet 을 한 패키지로 | 차트 두 개로 나뉨 |
 | 설정 넣는 곳 | 미리 정한 입력 플러그인 이름별 `enabled`·거르기 값 | 차트 values 로 Telegraf 설정을 직접 [추론] |
 | 출력 | 표에 나온 것은 file 하나, VCF Operations 는 `isMetricProxyConfigured` | 사용자가 고름 [추론] |
-| 판 | 1.39.3+vmware.2-vks.1 (업스트림 1.39.3 기반) | appVersion 1.40.2 |
+| 판 | ~~1.39.3+vmware.2-vks.1~~ → 1.39.3+vmware.3-vks.1 (업스트림 1.39.3 기반) | appVersion ~~1.40.2~~ → 1.40.4 |
 | 지원 | Product 등급 | 커뮤니티 |
 
 - [추론] VKS 애드온은 「모든 Telegraf 플러그인을 쓰는 범용 설치」가 아니라 **정해진 입력 몇 가지를 켜고 끄는 모양**이다. 파라미터 표에 없는 입력·출력 플러그인을 넣을 칸은 문서에 없다. 그런 요구가 있으면 업스트림 차트를 따로 쓰는 쪽이 맞고, 그때는 VKS 지원 범위 밖이 된다.
-- [추론] 업스트림 쪽 판이 1.40 으로 앞서 있다. 업스트림 문서를 보고 쓴 설정이 1.39 패키지에서 안 될 수 있으니, 업스트림 문서는 `release-1.39` 가지를 본다. Broadcom 참조 문서의 링크는 아직 `release-1.35` 가지를 가리킨다(5절 10번).
+- [추론] 업스트림 쪽 판이 ~~1.40 으로~~ → 1.40(차트)·1.41(릴리스, 2026-12-14)로 앞서 있다. 업스트림 문서를 보고 쓴 설정이 1.39 패키지에서 안 될 수 있으니, 업스트림 문서는 `release-1.39` 가지를 본다. Broadcom 참조 문서의 링크는 아직 `release-1.35` 가지를 가리킨다(5절 10번).
 
 ## 5. 흔한 실수
 
@@ -325,18 +332,19 @@ docker run --rm -v "$PWD/telegraf-ds.conf":/etc/telegraf/telegraf.conf:ro \
     - 같은 문서의 삭제 출력 예시가 「AddonConfig wl-antrea under namespace argocd-instance-2 has been deleted」로, 앞의 이름(`wl-antrea-telegraf`, `test-ns`)과 맞지 않는다.
     - kubectl Add-on 문서가 기본값 파일을 레거시 명령 `vcf package available get ... --default-values-file-output` 으로 받게 한다. AddonConfig 확인 출력에는 `1.35.1---vmware.1-vks.1`, ClusterAddon 출력에는 `1.35.4-vmware.1-vks.1` 이 찍혀 있다.
     - Package Reference 의 `agent.interval` 기본값은 300s 인데 예시는 120s 다. `namedrop` 설명이 「The inverse of namedrop」으로 자기 자신을 가리킨다(뜻은 `namepass` 의 반대). 설정 링크가 `release-1.35` 가지를 가리킨다.
+11. **업스트림 최신 문서·이미지로 VKS 1.39 설정을 검사한다.** [근거] 업스트림 v1.41.0(2026-12-14) 「Important Changes」에는 `skip_processors_after_aggregators` 기본값이 `true` 로 바뀐 것(#19959, 애그리게이터가 낸 메트릭에 프로세서가 두 번째로 돌지 않음), `--config-directory` 로 준 디렉터리에 `*.conf` 가 없을 때 기본 위치로 물러나던 동작을 없애 오류로 끝나게 한 것(#20314), `inputs.kube_inventory` 의 EndpointSlice 태그가 다음 끝점으로 새던 것을 고친 것(#20267)이 있다. [추론] VKS 3.8.0+20261118 은 1.39.3 이라 이 동작들은 아직 해당 없다. 다만 3.7 의 「클러스터 없이 확인」에서 이미지 태그를 `telegraf:1.39` 대신 `latest` 로 바꾸면 1.41 동작으로 검사하게 되어 결과가 VKS 와 어긋날 수 있다. VKS 파라미터 표의 입력 이름(`kube_state_metrics`·`node_exporter_metrics`·`dcgm_exporter_metrics`, host 계열, 컨트롤 플레인 지표)에 `kube_inventory` 는 없으므로 #20267 은 표 밖의 방법으로 플러그인을 넣지 않았다면 해당 없다. VKS 가 1.41 이상으로 오르면 이 셋을 다시 대조한다.
 
 ## 6. 확인 문제
 
 1. 팀이 VKS 클러스터에 Telegraf 애드온만 깔고 「Prometheus 는 안 쓴다」고 한다. Pod 는 모두 Running 인데 VCF Operations 의 VKS 대시보드에서 일부 위젯이 비어 있다. 무엇이 빠졌을 가능성이 크고, 어떻게 확인하는지 근거와 함께 적어라.
-2. 3.6.0 묶음의 Telegraf 1.37.3 을 쓰던 클러스터를 3.8.0+20261021 로 올리려 한다. 릴리스 노트가 「조건부 조치 필요」라고 한 두 조건과, 해당할 때 할 일을 적어라.
+2. 3.6.0 묶음의 Telegraf 1.37.3 을 쓰던 클러스터를 ~~3.8.0+20261021~~ → 3.8.0+20261118 로 올리려 한다. 릴리스 노트가 「조건부 조치 필요」라고 한 두 조건과, 해당할 때 할 일을 적어라.
 3. 공식 VCF CLI 문서대로 `vcf addon available get telegraf -v <판> -o telegraf-data-values.yaml` 로 파일을 만들어 `agent.interval` 을 60s 로 고친 뒤, 문서의 설치 명령을 그대로 쳤다. 깔린 Telegraf 의 수집 간격은 얼마일 가능성이 크고, 왜 그런지, 무엇으로 확인하는지 적어라.
 
 <details>
 <summary>풀이</summary>
 
 1. Prometheus 애드온. Telegraf Deployment 는 kube-state-metrics·node-exporter 서비스 엔드포인트를 긁는데, 둘은 Prometheus 패키지가 까는 구성 요소다. VCF Operations 모니터링 문서도 Telegraf 와 Prometheus 를 함께 요구한다. 확인: `kubectl get svc -A | grep -E 'kube-state-metrics|node-exporter'` 가 비었는지, `kubectl get clusteraddon -n <ns>` 에 prometheus 가 있는지. 그다음 VCF Operations 9.0.x 라면 KB 428124 의 HTTP 406(Collector Group 고가용성)도 본다.
-2. 폐기된 Artifactory Webhook·GitHub Webhooks 플러그인을 쓰는 경우, 그리고 최소 TLS 가 1.2 보다 낮은 경우. 해당하면 data values 에서 폐기 플러그인을 지우거나 TLS 설정을 올린 뒤 재설치·업그레이드한다. 둘 다 아니면 1.36.4+vmware.1-vks.1 이상에서 매끄럽게 올라간다(3.7.0+20260723 이후 묶음의 업그레이드 경로 문구).
+2. 폐기된 Artifactory Webhook·GitHub Webhooks 플러그인을 쓰는 경우, 그리고 최소 TLS 가 1.2 보다 낮은 경우. 해당하면 data values 에서 폐기 플러그인을 지우거나 TLS 설정을 올린 뒤 재설치·업그레이드한다. 둘 다 아니면 1.36.4+vmware.1-vks.1 이상에서 매끄럽게 올라간다(3.7.0+20260723 이후 묶음의 업그레이드 경로 문구, 3.8.0+20261118 의 `1.39.3+vmware.3-vks.1` 에도 그대로 있다).
 3. 기본값 300s 일 가능성이 크다. 문서의 `vcf addon install create telegraf --cluster-name wl-antrea -y -n test-ns` 에는 `--values-config-file` 이 없어서 만든 파일이 안 들어간다. 확인은 워크로드 클러스터의 `telegraf-cm-ds`·`telegraf-cm-deployment` ConfigMap 에 렌더된 `interval` 값. 고치려면 `--values-config-file telegraf-data-values.yaml` 을 붙여 다시 만들거나 AddonConfig 의 values 를 고친다.
 
 </details>
@@ -352,8 +360,9 @@ docker run --rm -v "$PWD/telegraf-ds.conf":/etc/telegraf/telegraf.conf:ro \
   - [Install Telegraf Addon using Kubectl](https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-0/managing-vsphere-kuberenetes-service-clusters-and-workloads/installing-standard-packages-on-tkg-service-clusters/installing-standard-packages-on-tkg-cluster-using-tkr-for-vsphere-8-x/install-telegraf/install-telegraf-kubectl.html)
   - [Telegraf Package Reference](https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-0/managing-vsphere-kuberenetes-service-clusters-and-workloads/installing-standard-packages-on-tkg-service-clusters/standard-package-reference/telegraf-package-reference.html)
   - [Monitoring VKS Clusters Using VCF Operations](https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-0/managing-vsphere-kuberenetes-service-clusters-and-workloads/operating-tkg-service-clusters/monitoring-vks-clusters-using-vcf-operations.html) — 9.0 경로에 있지만 본문은 VCF 9.1 의 자동 모니터링을 설명한다
-- [VKS Add-ons Release Notes (9.1)](https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-1/release-notes/vks-addons-release-notes.html) — 3.5.0+20251022 ~ 3.8.0+20261021 의 Telegraf 칸, 지원 표, Support Tiers (Last Updated October 26, 2026)
+- [VKS Add-ons Release Notes (9.1)](https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-1/release-notes/vks-addons-release-notes.html) — 3.5.0+20251022 ~ 3.8.0+20261021 의 Telegraf 칸, 지원 표, Support Tiers (Last Updated October 26, 2026) → 2026-12-15 다시 확인: Last Updated November 25, 2026, 3.8.0+20261118 의 Telegraf 칸·지원 표
 - [Broadcom KB 428124: VKS dashboards not loading metrics](https://knowledge.broadcom.com/external/article/428124/vks-dashboards-not-loading-metrics.html) — VCF Operations 9.0.x, HTTP 406
 - Telegraf 업스트림
-  - [v1.39.0 릴리스](https://github.com/influxdata/telegraf/releases/tag/v1.39.0) (2026-06-08, #18910), [v1.39.3](https://github.com/influxdata/telegraf/releases/tag/v1.39.3) (2026-08-10), [릴리스 목록](https://github.com/influxdata/telegraf/releases) (최신 v1.40.2, 2026-10-12)
-  - [influxdata/helm-charts](https://github.com/influxdata/helm-charts/tree/master/charts) — `telegraf` 1.8.78, `telegraf-ds` 1.1.57 (appVersion 1.40.2)
+  - [v1.39.0 릴리스](https://github.com/influxdata/telegraf/releases/tag/v1.39.0) (2026-06-08, #18910), [v1.39.3](https://github.com/influxdata/telegraf/releases/tag/v1.39.3) (2026-08-10), [릴리스 목록](https://github.com/influxdata/telegraf/releases) (~~최신 v1.40.2, 2026-10-12~~ → 2026-12-15 기준 최신 v1.41.0, 2026-12-14)
+  - [v1.41.0 릴리스](https://github.com/influxdata/telegraf/releases/tag/v1.41.0) (2026-12-14, Important Changes #19959·#20314·#20267), [release-1.39 가지와 v1.39.3 비교](https://github.com/influxdata/telegraf/compare/v1.39.3...release-1.39) (2026-12-15, 새 커밋 0)
+  - [influxdata/helm-charts](https://github.com/influxdata/helm-charts/tree/master/charts) — `telegraf` ~~1.8.78~~ → 1.8.79, `telegraf-ds` ~~1.1.57~~ → 1.1.58 (appVersion ~~1.40.2~~ → 1.40.4, 2026-12-15)
