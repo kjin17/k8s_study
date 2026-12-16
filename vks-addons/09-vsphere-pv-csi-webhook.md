@@ -2,7 +2,7 @@
 
 > 커리큘럼: [CURRICULUM.md](CURRICULUM.md) · 앞 절: [08. Velero](08-velero.md) · 작성 2026-11-01
 > 등급: **[근거]** 출처에 그대로 있는 것, **[추론]** 여러 출처를 엮어 직접 내린 결론.
-> 기준 판: VKS Add-ons `3.8.0+20261021` (9.1 VKS Add-ons Release Notes, Last Updated October 26, 2026, 2026-11-01 확인). 판 호환은 이 문서에서 정리하지 않는다. [공식 호환 매트릭스](https://interopmatrix.broadcom.com/)와 릴리스 노트를 직접 볼 것.
+> 기준 판: ~~VKS Add-ons `3.8.0+20261021` (9.1 VKS Add-ons Release Notes, Last Updated October 26, 2026, 2026-11-01 확인)~~ → VKS Add-ons `3.8.0+20261118` (같은 릴리스 노트, 페이지 표기 Last Updated November 25, 2026, 2026-12-17 확인. 9.2 릴리스 노트 주소는 404). 판 호환은 이 문서에서 정리하지 않는다. [공식 호환 매트릭스](https://interopmatrix.broadcom.com/)와 릴리스 노트를 직접 볼 것.
 
 이 애드온은 VKS 클러스터 안에서 **PVC·스냅숏 요청을 받아 「vSphere 에서 안 되는 일」을 미리 거절하는 승인 웹훅**이다. 스냅숏을 뜨는 주체(CSI 드라이버, snapshot-controller)는 따로 있고, 이 웹훅은 그 앞에서 문지기 노릇만 한다.
 
@@ -55,7 +55,15 @@ VKS 의 웹훅은 업스트림 [kubernetes-sigs/vsphere-csi-driver](https://gith
 - [근거] v8.4.0 CRD 의 CEL 규칙: VolumeSnapshot 은 `persistentVolumeClaimName`·`volumeSnapshotContentName` 중 정확히 하나, 둘 다 바꿀 수 없음, `volumeSnapshotClassName` 은 빈 문자열 금지. VolumeSnapshotContent 는 `volumeHandle`·`snapshotHandle` 중 정확히 하나, 둘 다 불변, `sourceVolumeMode` 불변, `volumeSnapshotRef` 는 name·namespace 둘 다. VolumeSnapshotClass CRD 에는 CEL 규칙이 없다. ([client/config/crd](https://github.com/kubernetes-csi/external-snapshotter/tree/v8.4.0/client/config/crd), v8.4.0)
 - [추론] Broadcom 은 뺀 이유를 적지 않았다. 업스트림이 웹훅을 없앤 흐름과 시기가 맞으니, 새 VKr 의 스냅숏 CRD 가 CEL 규칙을 갖는 판이라 따로 웹훅이 필요 없어졌다고 읽는 게 자연스럽다. 확인하려면 클러스터에서 CRD 에 `x-kubernetes-validations` 가 있는지 본다(3.4).
 
-### 판과 지원 등급 (3.8.0+20261021 기준)
+### 판과 지원 등급 (~~3.8.0+20261021~~ → 3.8.0+20261118 기준)
+
+- [근거] 3.8.0+20261118 지원 표에서 vSphere PV CSI Webhook 은 그대로 **Product** 등급이고 **`3.9.0+vmware.2-vks.1` 한 판**이며, VKr 1.37·1.36·1.35·1.34·1.33 다섯 칸이 모두 Yes 다. What's New 의 이 웹훅 칸에는 「Upstream Release Notes」 링크와 「Smooth upgrade from 3.9.0+vmware.1-vks.1」 한 줄만 있고 변경 설명이 없다. (9.1 VKS Add-ons Release Notes, Last Updated November 25, 2026, 2026-12-17 확인)
+- [근거] 같은 칸의 「Upstream Release Notes」 링크가 3.8.0+20261021 때의 `releases/tag/v3.9.0` 에서 태그 없는 `releases` 목록 주소로 바뀌었다. 업스트림 `v3.9.0` 태그는 2026-12-17 에도 없고(태그 API·릴리스 주소 모두 404), 그사이 업스트림은 v3.8.1(2026-11-25)을 냈다. v3.8.1 은 「새 기능·동작·API 변경 없음」이라 적은 보안 패치(Go 1.26.2 → 1.26.11, x/net·x/text·grpc·cert-manager 라이브러리 갱신)이고, v3.8.0 → v3.8.1 에서 `pkg/syncer/admissionhandler` 아래 파일은 바뀌지 않았다. (GitHub releases·compare API, 2026-12-17)
+- [추론] 판 번호가 3.9.0 그대로이고 `vmware.1` → `vmware.2` 만 바뀌었으니, 같은 묶음의 다른 애드온처럼 Broadcom 쪽 재빌드로 보인다. v3.8.1 의 라이브러리 고침이 들어갔는지는 공개 자료로 알 수 없다.
+- [근거] 업스트림 본줄기(master)는 v3.8.1 보다 384 커밋 앞서 있고, 웹훅 코드에 릴리스되지 않은 변경이 쌓였다. 스냅숏 딸린 PVC 확장 거절 문구 뒤에 「Please delete the existing snapshots before expanding the volume」이 붙었고, VolumeAttributesClass 변경을 거절하는 문구 다섯 개, 다른 네임스페이스의 VolumeSnapshot 을 dataSource 로 쓰는 PVC 거절(#4362, 2026-10-20), linked clone 을 CNS 가 거절하면 full clone 으로 되돌아가는 처리(#4439·#4513·#4543, 2026-12)가 들어왔다. 이 커밋들은 v3.8.1 의 조상이 아니다. (master `validatepvc.go`, commits·compare API, 2026-12-17)
+- [추론] VKS 의 `3.9.0` 이 이 본줄기 변경 중 무엇을 담았는지는 공개 태그가 없어 대조할 수 없다. 3.5 의 기대 문구는 v3.8.0 기준으로 두되, 실제 문구가 더 길게 나와도 앞부분이 같으면 같은 거절로 읽는다(흔한 실수 11번).
+
+아래는 3.8.0+20261021 때(2026-11-01) 적은 것이다.
 
 [근거] 지원 표의 vSphere PV CSI Webhook 은 **`3.9.0+vmware.1-vks.1` 한 판**, Product 등급. VKr 과의 짝은 [공식 호환 매트릭스](https://interopmatrix.broadcom.com/)로 확인한다. 바뀐 점은 「K8s 업데이트, Go 의존성·기본 이미지 갱신(취약점)」이고 업그레이드 경로는 「3.8.0+vmware.3-vks.1 에서 매끄러운 업그레이드」다. (9.1 VKS Add-ons Release Notes)
 
@@ -69,6 +77,7 @@ VKS 의 웹훅은 업스트림 [kubernetes-sigs/vsphere-csi-driver](https://gith
 | 3.7.0+20260723 | 3.8.0+vmware.2-vks.1 | 취약점 갱신 |
 | 3.7.0+20260827 | 3.8.0+vmware.3-vks.1 | 취약점 갱신 |
 | 3.8.0+20261021 | 3.9.0+vmware.1-vks.1 | K8s 업데이트, 취약점 갱신 |
+| 3.8.0+20261118 | 3.9.0+vmware.2-vks.1 | 3.9.0+vmware.1 에서 매끄러운 업그레이드. 변경 설명 없음 |
 
 근거: [근거] 각 판의 What's New 와 지원 표(9.1 VKS Add-ons Release Notes). 표로 묶은 것은 [추론]. 3.7.0+20260924 에는 웹훅의 새 판이 없다.
 
@@ -94,6 +103,7 @@ VKS 의 웹훅은 업스트림 [kubernetes-sigs/vsphere-csi-driver](https://gith
 ### 판 고르기와 업그레이드
 
 - [근거] 3.8.0+20261021 에는 한 판만 있으니 고를 것이 없다. 3.8.0+vmware.3-vks.1 에서 바로 올릴 수 있다. (9.1 릴리스 노트)
+- [근거] 3.8.0+20261118 에도 `3.9.0+vmware.2-vks.1` 한 판뿐이고, 업그레이드 경로는 「3.9.0+vmware.1-vks.1 에서 매끄러운 업그레이드」다. 3.8.0+vmware.3 에서 바로 오는 경로는 이 판 칸에 적혀 있지 않다. (같은 출처, 2026-12-17 확인)
 - [근거] 저장소에서 빠질 판이 깔려 있으면, 저장소를 올리기 **전에** 패키지를 새 판으로 올리라고 한다(3.5.0+20251022 의 Packages Removed 안내 문장). (같은 출처)
 - [추론] 이 웹훅은 PVC 를 다루는 모든 요청 앞에 서므로, 업그레이드 중 파드가 잠깐 없을 때의 동작은 웹훅 설정의 `failurePolicy` 에 달렸다. 문서에 값이 없으니 3.4 의 명령으로 클러스터에서 직접 본다.
 
@@ -107,7 +117,8 @@ VKS 의 웹훅은 업스트림 [kubernetes-sigs/vsphere-csi-driver](https://gith
 # 레거시 경로 (워크로드 클러스터 컨텍스트)
 vcf package available list vsphere-pv-csi-webhook.tanzu.vmware.com -A
 # 기대: 3.9.0+vmware.1-vks.1 (저장소가 3.8.0+20261021 일 때) [추론]
-vcf package available get vsphere-pv-csi-webhook.tanzu.vmware.com/3.9.0+vmware.1-vks.1 \
+#       3.9.0+vmware.2-vks.1 (저장소가 3.8.0+20261118 일 때) [추론]
+vcf package available get vsphere-pv-csi-webhook.tanzu.vmware.com/3.9.0+vmware.2-vks.1 \
   --values-schema -n tkg-system
 # Package Reference 가 없으니 설정 칸은 여기서 본다 [추론]
 
@@ -126,7 +137,7 @@ vcf package installed list -A | grep -i csi # vsphere-pv-csi 패키지의 네임
 
 vcf package install vsphere-pv-csi-webhook \
   --package vsphere-pv-csi-webhook.tanzu.vmware.com \
-  --version 3.9.0+vmware.1-vks.1 \
+  --version 3.9.0+vmware.2-vks.1 \
   --namespace vmware-system-csi
 
 vcf package installed get vsphere-pv-csi-webhook --namespace vmware-system-csi
@@ -223,7 +234,7 @@ kubectl delete volumesnapshot example-raw-block-snapshot
 kubectl delete pvc example-raw-block-pvc
 ```
 
-[추론] 기대 문구는 업스트림 v3.8.0 소스의 상수다. VKS 의 3.9.0+vmware.1-vks.1 이미지가 같은 문구를 내는지는 클러스터에서 확인하지 못했다.
+[추론] 기대 문구는 업스트림 v3.8.0 소스의 상수다(v3.8.1 도 같다, 2026-12-17). VKS 의 ~~3.9.0+vmware.1-vks.1~~ → 3.9.0+vmware.2-vks.1 이미지가 같은 문구를 내는지는 클러스터에서 확인하지 못했다. 업스트림 본줄기의 확장 거절 문구는 뒤에 한 문장이 더 붙어 있다(2절 판과 지원 등급).
 
 ### 3.6 클러스터 없이 확인하는 법
 
@@ -274,15 +285,17 @@ curl -s $S/snapshot.storage.k8s.io_volumesnapshotclasses.yaml | grep -c 'rule:'
 7. **웹훅이 있으니 안전하다고 믿는다.** 웹훅은 스냅숏 목록·reclaimPolicy 를 못 읽으면 통과시킨다. [근거] 소스 주석. 거절이 안 났다고 「스냅숏이 없다」는 뜻은 아니다. 지우기 전에 `kubectl get volumesnapshot -n <ns>` 로 직접 본다.
 8. **다른 데이터스토어로 복원한다.** 스냅숏에서 만드는 PVC 는 원본과 같은 데이터스토어여야 하고, 대상 PVC 의 StorageClass(와 topology 조건)가 원본 데이터스토어를 가리켜야 한다. 아니면 `failed to get the compatible datastore for create volume from snapshot` 으로 실패한다. 크기도 스냅숏과 맞춘다. [근거] Creating Snapshots, Guidelines and Limitations.
 9. **릴리스 노트의 업스트림 링크로 판을 대조한다.** 3.9.0+vmware.1-vks.1 의 「Upstream Release Notes」는 `vsphere-csi-driver/releases/tag/v3.9.0` 으로 가는데, 2026-11-01 기준 그 주소는 404 이고 업스트림 최고 판은 v3.8.0(2026-10-20)이다. [근거] `curl -sI` 결과, GitHub releases API. [추론] 패키지 판 번호가 업스트림 태그와 1:1 은 아니다.
+    - 2026-12-17 다시 확인: 3.9.0+vmware.2-vks.1 칸의 링크는 태그 없는 `releases` 목록으로 바뀌었고, `v3.9.0` 태그는 여전히 없으며 업스트림 최고 판은 v3.8.1(2026-11-25)이다. [근거] 9.1 릴리스 노트 HTML, GitHub tag·releases API.
 10. **사전 프로비저닝 예시를 그대로 복사한다.** Create a Pre-Provisioned Snapshot 의 확인 명령은 `kubecti getvolumesnapshot` 으로 오타가 나 있고, 출력 예시의 SNAPSHOTCONTENT 칸은 `static-block-snapsnotcontent` 다. 올바른 명령은 `kubectl get volumesnapshot static-block-snapshot`. [근거] 해당 문서.
+11. **거절 문구를 통째로 맞춰 본다.** 경보 규칙이나 스크립트가 `"Expanding volume with snapshots is not allowed"` 와 문자열이 똑같은지로 거절을 가린다. [근거] 업스트림 본줄기는 이 문구 뒤에 「. Please delete the existing snapshots before expanding the volume」을 붙였고, VolumeAttributesClass 변경 거절 문구 다섯 개를 새로 더했다(master `validatepvc.go`, 2026-12-17). 릴리스 태그 v3.8.0·v3.8.1 은 옛 문구다. [추론] VKS 3.9.0 계열이 어느 쪽 문구를 내는지 공개 자료로 알 수 없으니, 앞부분(`Expanding volume with snapshots is not allowed`)으로만 맞추고 클러스터에서 한 번 실제 문구를 본다(3.5).
 
 ---
 
 ## 6. 확인 문제
 
-1. 3.8.0+20261021 저장소를 붙인 새 VKS 클러스터에서 동료가 「공식 문서 Requirements 대로 external-csi-snapshot-webhook 을 깔아야 하는데 패키지가 안 보인다, 저장소가 깨졌다」고 한다. 무엇이라 답하고, 그 클러스터에서 스냅숏 객체 검증이 어디서 이뤄지는지 확인하는 명령을 적어라.
+1. ~~3.8.0+20261021~~ → 3.8.0+20261118 저장소를 붙인 새 VKS 클러스터에서 동료가 「공식 문서 Requirements 대로 external-csi-snapshot-webhook 을 깔아야 하는데 패키지가 안 보인다, 저장소가 깨졌다」고 한다. 무엇이라 답하고, 그 클러스터에서 스냅숏 객체 검증이 어디서 이뤄지는지 확인하는 명령을 적어라.
 2. 운영 중인 StatefulSet 의 PVC 를 20Gi → 50Gi 로 늘리는 `kubectl patch` 가 승인 단계에서 거절됐다. 어떤 문구가 나왔을 가능성이 높고, 그 원인과 안전한 진행 순서를 적어라. 백업 소프트웨어를 쓰는 환경이라면 무엇을 같이 볼지도 적어라.
-3. 레거시 경로로 `vcf package install vsphere-pv-csi-webhook --package vsphere-pv-csi-webhook.tanzu.vmware.com --version 3.9.0+vmware.1-vks.1` 을 `--namespace` 없이 실행했다. 어떤 문제가 생길 수 있고, 무엇을 확인하고 어떻게 바로잡는지 적어라.
+3. 레거시 경로로 `vcf package install vsphere-pv-csi-webhook --package vsphere-pv-csi-webhook.tanzu.vmware.com --version 3.9.0+vmware.2-vks.1`(~~`3.9.0+vmware.1-vks.1`~~ → 2026-12-17 판으로 고침) 을 `--namespace` 없이 실행했다. 어떤 문제가 생길 수 있고, 무엇을 확인하고 어떻게 바로잡는지 적어라.
 
 <details>
 <summary>풀이</summary>
@@ -305,9 +318,9 @@ curl -s $S/snapshot.storage.k8s.io_volumesnapshotclasses.yaml | grep -c 'rule:'
   - [Best Practices for Using Third-Party Backup Software to Perform Volume Backup and Restore](https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-0/managing-vsphere-kuberenetes-service-clusters-and-workloads/creating-snapshots-in-tkg-service-clusters/best-practices-for-backup-partner-integration.html)
   - [Standard Packages for VKS Clusters](https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-0/managing-vsphere-kuberenetes-service-clusters-and-workloads/installing-standard-packages-on-tkg-service-clusters/standard-packages-for-tkg-service-clusters.html) — Instructions 칸
   - 9.1 문서 세트의 같은 경로(`9-0` → `9-1`)는 404 였다.
-- [VKS Add-ons Release Notes (9.1)](https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-1/release-notes/vks-addons-release-notes.html) (Last Updated October 26, 2026) — 3.5.0+20251022 ~ 3.8.0+20261021 의 vSphere PV CSI Webhook 칸, 지원 표, 3.6.0+20260211 Packages Removed
+- [VKS Add-ons Release Notes (9.1)](https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-1/release-notes/vks-addons-release-notes.html) (Last Updated October 26, 2026) — 3.5.0+20251022 ~ 3.8.0+20261021 의 vSphere PV CSI Webhook 칸, 지원 표, 3.6.0+20260211 Packages Removed → 2026-12-17 다시 확인: Last Updated November 25, 2026, 3.8.0+20261118 의 `3.9.0+vmware.2-vks.1` 칸과 지원 표. 9.2 같은 주소는 404
 - 업스트림
-  - [kubernetes-sigs/vsphere-csi-driver](https://github.com/kubernetes-sigs/vsphere-csi-driver) v3.8.0 (2026-10-20): [`pkg/syncer/admissionhandler`](https://github.com/kubernetes-sigs/vsphere-csi-driver/tree/v3.8.0/pkg/syncer/admissionhandler) 의 `admissionhandler.go`·`pvcsi_admissionhandler.go`·`validatepvc.go`·`validatesnapshotoperation.go`, [`pkg/csi/service/common/constants.go`](https://github.com/kubernetes-sigs/vsphere-csi-driver/blob/v3.8.0/pkg/csi/service/common/constants.go). `releases/tag/v3.9.0` 은 404.
+  - [kubernetes-sigs/vsphere-csi-driver](https://github.com/kubernetes-sigs/vsphere-csi-driver) v3.8.0 (2026-10-20): [`pkg/syncer/admissionhandler`](https://github.com/kubernetes-sigs/vsphere-csi-driver/tree/v3.8.0/pkg/syncer/admissionhandler) 의 `admissionhandler.go`·`pvcsi_admissionhandler.go`·`validatepvc.go`·`validatesnapshotoperation.go`, [`pkg/csi/service/common/constants.go`](https://github.com/kubernetes-sigs/vsphere-csi-driver/blob/v3.8.0/pkg/csi/service/common/constants.go). `releases/tag/v3.9.0` 은 404. → 2026-12-17: [v3.8.1](https://github.com/kubernetes-sigs/vsphere-csi-driver/releases/tag/v3.8.1) (2026-11-25, 보안 패치, 웹훅 파일 변경 없음), 본줄기 [`validatepvc.go`](https://github.com/kubernetes-sigs/vsphere-csi-driver/blob/master/pkg/syncer/admissionhandler/validatepvc.go)(릴리스 안 된 문구 변경). `v3.9.0` 태그는 여전히 404.
   - [kubernetes-csi/external-snapshotter](https://github.com/kubernetes-csi/external-snapshotter) 릴리스 [v8.0.0](https://github.com/kubernetes-csi/external-snapshotter/releases/tag/v8.0.0) (2024-05-23), [v8.2.0](https://github.com/kubernetes-csi/external-snapshotter/releases/tag/v8.2.0) (2024-12-10), CRD [v8.4.0](https://github.com/kubernetes-csi/external-snapshotter/tree/v8.4.0/client/config/crd)
   - Kubernetes 문서 [Volume Snapshots](https://kubernetes.io/docs/concepts/storage/volume-snapshots/)
 
