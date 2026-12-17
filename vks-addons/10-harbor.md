@@ -2,11 +2,11 @@
 
 > 커리큘럼: [CURRICULUM.md](CURRICULUM.md) · 앞 절: [09. vSphere PV CSI Webhook](09-vsphere-pv-csi-webhook.md) · 작성 2026-11-02
 > 등급: **[근거]** 출처에 그대로 있는 것, **[추론]** 여러 출처를 엮어 직접 내린 결론.
-> 기준 판: VKS Add-ons `3.8.0+20261021` (9.1 VKS Add-ons Release Notes, 2026-11-02 확인). 판 호환은 이 문서에서 정리하지 않는다. [공식 호환 매트릭스](https://interopmatrix.broadcom.com/)와 릴리스 노트를 직접 볼 것.
+> 기준 판: ~~VKS Add-ons `3.8.0+20261021` (9.1 VKS Add-ons Release Notes, 2026-11-02 확인)~~ → VKS Add-ons `3.8.0+20261118` (같은 릴리스 노트, 페이지 표기 Last Updated November 25, 2026, 2026-12-17 확인. 9.2 릴리스 노트 주소는 404). 판 호환은 이 문서에서 정리하지 않는다. [공식 호환 매트릭스](https://interopmatrix.broadcom.com/)와 릴리스 노트를 직접 볼 것.
 
 VKS 의 Harbor 애드온은 **워크로드 클러스터 안에 Harbor 레지스트리 한 벌(core·portal·registry·jobservice·DB·Redis·Trivy)을 까는 패키지**다. 밖으로는 Contour 의 HTTPProxy 로 노출하고, 인증서는 cert-manager 가 발급한다.
 
-레지스트리·Harbor·Trivy 자체의 개념(프로젝트, 로봇 계정, 복제, 보관 정책, GC, 스캔)은 루트 [`../harbor-registry.md`](../harbor-registry.md)에 있다. 업스트림 Helm 설치도 그 문서의 [4-1절](../harbor-registry.md#4-1-helm으로-kubernetes에-설치-권장)에 있다(루트 [`../k8s-addon.sh`](../k8s-addon.sh)에는 Harbor 가 없다). 이 절은 그 위에서 세 가지만 판다. 첫째, VCF 안에는 **Harbor 가 세 가지 자리**에 있고 이 애드온은 그중 하나라는 점. 둘째, 공식 설치 문서는 2.14.2 까지인데 3.8.0+20261021 은 **2.15.4 한 판**만 준다는 점. 셋째, values 검증이 느슨해서 빠뜨려도 조용히 넘어가는 값이 있다는 점(패키지 원본을 받아 직접 렌더링해 확인).
+레지스트리·Harbor·Trivy 자체의 개념(프로젝트, 로봇 계정, 복제, 보관 정책, GC, 스캔)은 루트 [`../harbor-registry.md`](../harbor-registry.md)에 있다. 업스트림 Helm 설치도 그 문서의 [4-1절](../harbor-registry.md#4-1-helm으로-kubernetes에-설치-권장)에 있다(루트 [`../k8s-addon.sh`](../k8s-addon.sh)에는 Harbor 가 없다). 이 절은 그 위에서 세 가지만 판다. 첫째, VCF 안에는 **Harbor 가 세 가지 자리**에 있고 이 애드온은 그중 하나라는 점. 둘째, 공식 설치 문서는 2.14.2 까지인데 ~~3.8.0+20261021 은~~ → 3.8.0+20261021 과 3.8.0+20261118 모두 **2.15.4 한 판**(지금은 `2.15.4+vmware.2-vks.1`)만 준다는 점. 셋째, values 검증이 느슨해서 빠뜨려도 조용히 넘어가는 값이 있다는 점(패키지 원본을 받아 직접 렌더링해 확인).
 
 ---
 
@@ -70,7 +70,16 @@ flowchart LR
 - [근거] 2.15.4 values 스키마의 `createNetworkPolicy` 설명은 「Harbor **Supervisor Service** 에서는 true 여야 한다」이고, `vmciRelayProxy` 는 「harbor-core 가 관리 네트워크의 서비스에 닿도록 VMCI 릴레이 프록시를 사이드카로 띄운다」이다. 둘 다 기본 false 다. (3.8.0+20261021 저장소의 `harbor.kubernetes.vmware.com` Package, 2026-11-02 확인)
 - [추론] 애드온과 Supervisor Service Harbor 가 같은 Carvel 패키지 틀을 쓰는 것으로 보인다. 워크로드 클러스터에서는 두 값을 건드리지 않는다.
 
-### 판과 지원 등급 (3.8.0+20261021 기준)
+### 판과 지원 등급 (~~3.8.0+20261021~~ → 3.8.0+20261118 기준)
+
+- [근거] 3.8.0+20261118 지원 표에서 Harbor 는 그대로 **Product** 등급이고 **`2.15.4+vmware.2-vks.1` 한 판**이며, VKr 1.37·1.36·1.35·1.34·1.33 다섯 칸이 모두 Yes 다. What's New 의 Harbor 칸은 「Go dependencies and base images bump up for vulnerability Fixing」 한 줄과 업그레이드 경로 「Smooth upgrade from 2.14.x」뿐이다. 「Upstream Release Notes」 링크는 3.8.0+20261021 때의 `releases/tag/v2.15.4` 에서 `releases#release-v2.15.4` 로 바뀌었다. (9.1 VKS Add-ons Release Notes, Last Updated November 25, 2026, 2026-12-17 확인)
+- [근거] 3.8.0+20261118 저장소를 익명으로 받아 3.8.0+20261021 과 비교했다. Harbor Package 는 판 이름·`releasedAt`(`2026-10-08T05:37:41Z` → `2026-10-20T06:01:50Z`)·AddonConfigDefinition 이름(`...2.15.4---vmware.2-vks.1`) 말고는 같고, values 스키마도 같다. Harbor bundle 의 `config/` 는 파일 단위로 완전히 같고, 다른 것은 `.imgpkg/images.yml` 의 이미지 11개 digest 와 꼬리(`v2.15.4_vmware.1` → `v2.15.4_vmware.2`)뿐이다. (2026-12-17 실측, `diff -rq`)
+- [근거] 새 이미지의 생성 시각은 2026-10-25(라벨 `base-build-date: 20261025`, 옛 판은 20261010)이고, `trivy-adapter-photon` 의 `TRIVY_VERSION` 은 두 판 모두 `v0.75.0` 이다. 업스트림 v2.15.4 의 Makefile 도 `TRIVYVERSION=v0.75.0` 이고, v2.15.5 는 `v0.76.2`(어댑터 v0.40.1)다. (이미지 config blob, GitHub Makefile, 2026-12-17)
+- [추론] values 템플릿이 그대로이고 Trivy 판도 2.15.4 그대로이니, `vmware.2` 는 같은 2.15.4 소스를 새 기반 이미지로 다시 구운 판으로 보인다. 업스트림 v2.15.5 의 고침이 들어갔는지는 공개 자료로 알 수 없다. 이미 깔린 클러스터는 values 를 고치지 않고 판만 올리면 된다.
+- [근거] 그사이 업스트림은 v2.16.0(2026-11-10)과 v2.15.5(2026-11-12)를 냈다. v2.15.5 는 복제·HTTP 오류 메시지 가림·요청 본문 크기 제한·Trivy v0.76.2·Go 갱신을 담았고 새 보안 권고는 붙지 않았다. 2026-10-28 에 나온 권고 GHSA-x955-mxjx-g5cj(High, 인증 없는 `PUT /api/v2.0/users` 로 core 가 죽음)의 고침 판은 2.15.3·2.14.6·2.16.0 이라 2.15.4 계열은 이미 들어 있다. (GitHub releases·security advisories, 2026-12-17)
+- [근거] 업스트림 v2.16.0 의 Known Issue 는 「상대가 Harbor 이고 사용자 이름·비밀번호가 비어 있으면 복제 정책을 만들지 못한다(#24508)」다. Redis 를 Valkey 로 바꾼 것도 2.16.0 의 새 기능 목록에 있다. (v2.16.0 릴리스 노트, 2026-12-17) [추론] VKS 2.15.4 는 이미 `valkey-photon` 이미지를 쓰니(1절), 그 변화는 VKS 쪽에서 먼저 왔다.
+
+아래는 3.8.0+20261021 때(2026-11-02) 적은 것이다.
 
 [근거] 9.1 VKS Add-ons Release Notes(Last Updated October 26, 2026, 2026-11-02 확인)의 저장소별 지원 표에 실린 Harbor 판(꼬리 `-vks.1` 생략)과 What's New 메모:
 
@@ -85,6 +94,7 @@ flowchart LR
 | 3.7.0+20260723 | 2.15.2+vmware.1 | UI 를 Angular 21·Clarity v18·Node.js v22 로 올림, 「2.13+ 에서 매끄러운 업그레이드」 |
 | 3.7.0+20260827 · 20260924 | 2.15.2+vmware.2 | 취약점 수정 |
 | **3.8.0+20261021** | **2.15.4+vmware.1-vks.1** | Product 등급. 「2.14.x 에서 매끄러운 업그레이드」 |
+| **3.8.0+20261118** | **2.15.4+vmware.2-vks.1** | Product 등급. 취약점 의존성·기반 이미지 갱신, 「2.14.x 에서 매끄러운 업그레이드」 (2026-12-17 추가) |
 
 - [근거] 3.7.0 묶음에는 Packages Removed 절이 없다. 그런데 3.7.0+20260618 표에서 2.13.x 와 2.14.0~2.14.3 이 한꺼번에 빠졌다. (같은 출처)
 - [추론] Velero 1.16·1.17 과 같은 모양이다([08절](08-velero.md)). 2.13 이하를 쓰던 클러스터는 「제거」 공지를 기다리지 말고 저장소를 3.7.0 이후로 올리기 **전에** 2.14 로 올려 둔다.
@@ -92,7 +102,7 @@ flowchart LR
 - [근거] 저장소 안 Package 의 `releasedAt` 은 `2026-10-08T05:37:41Z`, `releaseNotes` 는 업스트림 v2.15.4 링크다. (3.8.0+20261021 저장소, 2026-11-02 확인)
 - [근거] 업스트림 v2.15.3(2026-10-06)은 보안 수정 두 건이 **Breaking change** 였다. 사설·루프백·링크 로컬 주소로 가는 웹훅·Slack 전송을 기본 차단했고(GHSA-2phj-cp9f-qq6w), content trust 를 강제한 프로젝트에서 cosign·notation 이 서명 안 된 이미지를 당겨 오던 User-Agent 예외를 없앴다(GHSA-wrw5-gmvj-gf23). v2.15.4(2026-10-09)는 두 가지를 다시 **기본 허용**으로 돌렸다(#24082, #24086). Helm 차트 1.19.4(Harbor 2.15.4)는 「1.19.3(2.15.3)은 건너뛰라」고 적었다.
 - [추론] VKS 애드온은 2.15.2+vmware.2 에서 2.15.3 을 거치지 않고 2.15.4 로 갔다. 그래서 VKS 사용자는 2.15.3 의 회귀를 만날 일이 없다. 다만 업스트림 Helm 으로 따로 깐 Harbor 는 판을 박을 때 1.19.3 을 피한다.
-- [근거] 2026-11-02 기준 업스트림에는 v2.16.0-rc1(2026-10-27)과 v2.14.6(2026-10-23)이 나와 있다. VKS 저장소에는 아직 없다.
+- [근거] 2026-11-02 기준 업스트림에는 v2.16.0-rc1(2026-10-27)과 v2.14.6(2026-10-23)이 나와 있다. VKS 저장소에는 아직 없다. → 2026-12-17: 업스트림은 v2.16.0(2026-11-10)·v2.15.5(2026-11-12)까지 나갔고, 3.8.0+20261118 에도 둘 다 없다.
 
 ## 2. VKS 에서 어떻게 들어가는가
 
@@ -115,13 +125,14 @@ flowchart LR
 
 - [근거] 공식 문서는 「저장소의 최신 판을 쓰라」고 하고, 판 목록은 `vcf package available get harbor.kubernetes.vmware.com -n tkg-system` 또는 `kubectl -n tkg-system get packages | grep harbor` 로 본다. 업그레이드와 설정 변경은 같은 명령 `vcf package installed update` 이고, kapp-controller 가 반영하는 데 최대 5분 걸린다. (Install Harbor Registry 2.14.2)
 - [근거] 3.8.0+20261021 의 2.15.4 는 「2.14.x 에서 매끄러운 업그레이드」만 적혀 있다. (9.1 릴리스 노트)
+- [근거] 3.8.0+20261118 의 `2.15.4+vmware.2-vks.1` 도 업그레이드 경로가 「Smooth upgrade from 2.14.x」 하나뿐이고, `2.15.4+vmware.1` 에서 오는 경로는 따로 적혀 있지 않다. (같은 출처, 2026-12-17 확인) [추론] 2절 실측대로 values 템플릿이 같으니 `vmware.1` → `vmware.2` 는 같은 values 로 `vcf package installed update` 하면 된다. 그래도 이미지가 모두 바뀌므로 DB PVC 백업은 그대로 한다.
 - [추론] 2.13 이하를 쓰고 있다면 2.14 를 거쳐 올린다. 3.7.0+20260723 의 2.15.2 는 「2.13+ 에서」라 적었지만 그 판은 3.8.0 지원 표에 없다. Harbor 는 판을 올릴 때 DB 스키마를 옮기므로, 올리기 전에 PostgreSQL PVC 를 Velero 로 떠 둔다([08절](08-velero.md)).
 - [근거] 패키지에는 `add-rebase-rule-velero.yaml` 이라는 kapp 설정이 들어 있다. PVC 와 StatefulSet `volumeClaimTemplates` 의 `spec.dataSource`·`spec.selector`, 그리고 `velero.io/*` 라벨을 **기존 값 그대로 두라**는 규칙이다. 주석에 「CSI snapshot without/with data mover」라고 적혀 있다. (패키지 bundle `config/`, 2026-11-02 확인)
 - [추론] Velero 로 Harbor PVC 를 되살린 뒤 kapp-controller 가 다시 맞추면서 그 PVC 를 지우고 새로 만드는 일을 막으려는 장치다. 08절의 CSI 스냅숏 + data mover 경로로 복구해도 패키지가 그걸 뒤엎지 않는다.
 
 ## 3. 실습
 
-> 이름(`harbor.example.test`, `my-packages`)은 자리표시자다. 비밀번호·비밀키는 절대 문서나 리포에 적지 않는다. 판은 `2.15.4+vmware.1-vks.1` 이다.
+> 이름(`harbor.example.test`, `my-packages`)은 자리표시자다. 비밀번호·비밀키는 절대 문서나 리포에 적지 않는다. 판은 ~~`2.15.4+vmware.1-vks.1`~~ → `2.15.4+vmware.2-vks.1` 이다(3.8.0+20261118, 2026-12-17 고침). 저장소가 3.8.0+20261021 이면 `vmware.1` 로 바꿔 친다.
 
 ### 3.1 values 파일 만들기 (워크로드 클러스터 컨텍스트)
 
@@ -129,16 +140,16 @@ flowchart LR
 # 판 확인
 vcf package available get harbor.kubernetes.vmware.com -n tkg-system
 # 기본값 파일 뽑기
-vcf package available get harbor.kubernetes.vmware.com/2.15.4+vmware.1-vks.1 \
+vcf package available get harbor.kubernetes.vmware.com/2.15.4+vmware.2-vks.1 \
   --default-values-file-output harbor-data-values.yaml
 # 스키마 보기
-vcf package available get harbor.kubernetes.vmware.com/2.15.4+vmware.1-vks.1 --values-schema
+vcf package available get harbor.kubernetes.vmware.com/2.15.4+vmware.2-vks.1 --values-schema
 ```
 
 비밀번호·비밀키 일곱 개는 패키지에 든 스크립트로 채운다. [근거] 공식 문서의 방법이다.
 
 ```bash
-image_url=$(kubectl get package harbor.kubernetes.vmware.com.2.15.4+vmware.1-vks.1 -n tkg-system \
+image_url=$(kubectl get package harbor.kubernetes.vmware.com.2.15.4+vmware.2-vks.1 -n tkg-system \
   -o jsonpath='{.spec.template.spec.fetch[0].imgpkgBundle.image}')
 imgpkg pull -b "$image_url" -o /tmp/harbor-package
 cp /tmp/harbor-package/config/scripts/generate-passwords.sh .
@@ -170,10 +181,10 @@ persistence:
 
 ```bash
 vcf package install harbor --package harbor.kubernetes.vmware.com \
-  --version 2.15.4+vmware.1-vks.1 --values-file harbor-data-values.yaml \
+  --version 2.15.4+vmware.2-vks.1 --values-file harbor-data-values.yaml \
   --namespace my-packages
 vcf package installed get harbor --namespace my-packages
-# 기대: PACKAGE-VERSION 2.15.4+vmware.1-vks.1, STATUS Reconcile succeeded
+# 기대: PACKAGE-VERSION 2.15.4+vmware.2-vks.1, STATUS Reconcile succeeded
 kubectl get pod -n tanzu-system-registry
 # 기대: harbor-core·database-0·jobservice·portal·redis-0·registry(2/2)·trivy-0 가 Running
 ```
@@ -182,7 +193,7 @@ kubectl get pod -n tanzu-system-registry
 
 ```bash
 vcf package installed update harbor --package harbor.kubernetes.vmware.com \
-  --version 2.15.4+vmware.1-vks.1 --values-file harbor-data-values.yaml --namespace my-packages
+  --version 2.15.4+vmware.2-vks.1 --values-file harbor-data-values.yaml --namespace my-packages
 ```
 
 ### 3.3 Add-on 방식 [추론]
@@ -207,7 +218,7 @@ kubectl get certificate -n tanzu-system-registry         # 기대: 8개 모두 R
 
 ### 3.5 클러스터 없이 확인하는 법 (2026-11-02 실측)
 
-3.8.0+20261021 저장소는 익명으로 당길 수 있다. `imgpkg` 가 있으면 `imgpkg pull -i projects.packages.broadcom.com/vsphere/supervisor/vks-standard-packages/3.8.0-20261021/vks-addons:3.8.0-20261021 -o repo` 한 줄이고, 없으면 레지스트리 API(토큰 → manifest → blob)로 받아도 된다.
+3.8.0+20261021 저장소는 익명으로 당길 수 있다. → 2026-12-17: 3.8.0+20261118 저장소(`.../3.8.0-20261118/vks-addons:3.8.0-20261118`)도 익명으로 당겨지고, 그 Harbor bundle 의 `config/` 는 아래 실측에 쓴 20261021 판과 파일 단위로 같다. 그래서 아래 결과는 `vmware.2` 에도 그대로다. [근거] `diff -rq`. 다만 ytt 렌더링을 새 판으로 다시 돌리지는 않았다. `imgpkg` 가 있으면 `imgpkg pull -i projects.packages.broadcom.com/vsphere/supervisor/vks-standard-packages/3.8.0-20261021/vks-addons:3.8.0-20261021 -o repo` 한 줄이고, 없으면 레지스트리 API(토큰 → manifest → blob)로 받아도 된다.
 
 ```bash
 # 1) 저장소 bundle 에서 Package 정의 보기
@@ -235,7 +246,7 @@ grep '^kind:' out.yaml | sort | uniq -c
 
 ## 4. 업스트림 Helm 설치와 다른 점
 
-업스트림 설치 절차는 [`../harbor-registry.md` 4-1절](../harbor-registry.md#4-1-helm으로-kubernetes에-설치-권장)에 있다. [근거] 업스트림 차트 `goharbor/harbor-helm` 1.19.4 의 appVersion 은 2.15.4 로, 애드온과 같은 Harbor 판이다(2026-11-02 확인).
+업스트림 설치 절차는 [`../harbor-registry.md` 4-1절](../harbor-registry.md#4-1-helm으로-kubernetes에-설치-권장)에 있다. [근거] 업스트림 차트 `goharbor/harbor-helm` 1.19.4 의 appVersion 은 2.15.4 로, 애드온과 같은 Harbor 판이다(2026-11-02 확인). → 2026-12-17: 차트는 1.19.5(2026-12-09, Harbor 2.15.5)·1.20.0(2026-12-09, Harbor 2.16.0)·1.18.6(2026-12-10)까지 나갔다. 애드온과 같은 Harbor 판으로 맞춰 비교하려면 여전히 1.19.4 를 쓴다. 1.20.0 은 내부 Redis 이미지를 `valkey-photon` 으로 바꿨다(#2367).
 
 | | VKS 애드온 | 업스트림 Helm 차트 |
 |---|---|---|
@@ -266,19 +277,22 @@ grep '^kind:' out.yaml | sort | uniq -c
     - 「두 개의 CNAME 레코드를 만들라」고 하지만 hostname 은 하나다. [추론] Notary 를 쓰던 옛 판의 흔적이다(Notary 는 다섯 쪽 어디에도 안 나온다).
     - 참조 문서의 스키마 보기 명령이 `harbor.tanzu.vmware.com/<harbor-version>` 이다(실제 이름은 `harbor.kubernetes.vmware.com`). 선택 항목 표의 `persistence.persistentVolumeClaim.jobLog.size` 는 실제 키가 `persistence.persistentVolumeClaim.jobservice.jobLog.size` 다.
     - 선택 항목 표는 크기를 「1 GB」「10 GB」로 적었고 실제 기본값은 `1Gi`·`10Gi` 다.
+    - 2026-12-17 다시 확인: 3.8.0+20261118 도 `2.15.4+vmware.2-vks.1` 한 판이라, 문서가 다루는 판은 여전히 하나도 지원 표에 없다. [근거] 9.1 릴리스 노트 지원 표.
+9. **`vmware.2` 에 업스트림 2.15.5 고침이 들었다고 여긴다.** [근거] `vmware.2` 의 Trivy 는 `v0.75.0` 으로 업스트림 2.15.4 와 같고, 2.15.5 는 `v0.76.2` 다. values 템플릿도 `vmware.1` 과 같다(2절 실측). [추론] 업스트림 2.15.5 에서 고친 문제(복제 필터, 오류 메시지 속 URL 노출 등)는 VKS 에서 아직 남아 있다고 보고, 고침 여부는 다음 VKS 판의 What's New 와 이미지의 Trivy 판으로 다시 본다.
+10. **복제 정책의 `image` 필터가 차트·AI 모델 산출물을 거른다고 믿는다.** [근거] Harbor 2.8 에서 chart 리소스 종류를 없앤 뒤로 복제 정책의 `resource` 필터는 화면에만 보이고 실제로는 적용되지 않아 `image` 와 `artifact` 가 똑같이 모두 복제했다. 업스트림은 이를 #24176(2026-10-20)으로 고쳐 v2.16.0·v2.15.5 에 넣었고, PR 본문은 「2.8 이후 `image` 필터로 저장한 정책은 이제 이미지가 아닌 산출물(CHART·CNAI·WASM 등)을 빼고 복제한다」고 적었다. (PR #24176·#24180, v2.15.5·v2.16.0 릴리스 노트, 2026-12-17) [추론] VKS 2.15.4 계열은 아직 옛 동작이다. 지금은 `image` 필터로도 OCI 차트까지 넘어가고, 2.15.5 이상을 싣는 VKS 판으로 오르는 순간 같은 정책에서 차트가 빠진다. 차트도 복제해야 하면 지금부터 `artifact` 로 적어 둔다.
 
 ## 6. 확인 문제
 
 1. 동료가 「VKS 클러스터에 Harbor 애드온을 깔았으니 이제 Regional Harbor 는 지워도 된다」고 한다. 틀린 이유를 근거와 함께 적고, 클러스터 안 Harbor 를 지웠을 때와 무엇이 다른지 적어라.
 2. 다음 values 로 설치했더니 `Reconcile succeeded` 인데 `docker login harbor.team.example` 이 실패한다. values 에는 `harborAdminPassword`, `secretKey`(16자), `database.password`, `core.secret`, `core.xsrfKey`(32자), `jobservice.secret`, `registry.secret` 만 있다. 원인과 확인 명령을 적어라.
-3. 3.6.0+20260521 저장소에서 Harbor `2.13.5+vmware.2-vks.1` 을 쓰는 클러스터를 3.8.0+20261021 로 올리려 한다. 순서와, 올리기 전에 할 일 두 가지를 적어라.
+3. 3.6.0+20260521 저장소에서 Harbor `2.13.5+vmware.2-vks.1` 을 쓰는 클러스터를 ~~3.8.0+20261021~~ → 3.8.0+20261118 로 올리려 한다. 순서와, 올리기 전에 할 일 두 가지를 적어라.
 
 <details>
 <summary>풀이</summary>
 
 1. Regional Harbor 는 VCF 에 필수이고 Supervisor Service·VCF CLI 플러그인·VKS 애드온을 VKS 클러스터에 배포하는 중앙 레지스트리다(9.1 Installing and Configuring Harbor). 지우면 모든 클러스터의 애드온 설치·업그레이드가 막힌다. 클러스터 안 Harbor 는 그 클러스터 앱 이미지용이라 지워도 다른 클러스터와 애드온 배포에는 영향이 없다. 다만 reclaim policy 가 Delete 면 이미지 데이터가 사라진다.
 2. `hostname` 이 빠져 기본값 `harbor.yourdomain.com` 으로 HTTPProxy 와 TLS 인증서가 만들어졌다. 렌더링 단계 검사에 hostname 이 없어 오류가 안 난다. `kubectl get httpproxy -n tanzu-system-registry` 의 FQDN 과 `kubectl get certificate harbor-tls-cert -n tanzu-system-registry -o yaml` 의 dnsNames 를 본다. values 에 hostname 을 넣고 `vcf package installed update` 로 다시 맞춘다.
-3. 3.8.0 의 2.15.4 는 「2.14.x 에서」만 매끄러운 업그레이드다. 3.6.0+20260521 지원 표에는 2.14.3+vmware.2 가 있으니 먼저 지금 저장소에서 그 판으로 올리고(2.13.x 는 3.7.0+20260618 부터 표에 없음), 그 뒤 저장소를 3.8.0+20261021 로 올려 2.15.4 로 간다. 올리기 전에 (가) DB·registry PVC 를 Velero 로 백업하고(스키마 이동이 되돌릴 수 없음), (나) 바뀐 values 를 `--values-schema` 로 대조한다. 2.15.4 에는 `network.ipFamilies`·`vmciRelayProxy`·`createNetworkPolicy` 같은 칸이 있고, 손으로 넣던 업스트림 환경 변수는 칸이 없다.
+3. 3.8.0 의 2.15.4 는 「2.14.x 에서」만 매끄러운 업그레이드다. 3.6.0+20260521 지원 표에는 2.14.3+vmware.2 가 있으니 먼저 지금 저장소에서 그 판으로 올리고(2.13.x 는 3.7.0+20260618 부터 표에 없음), 그 뒤 저장소를 ~~3.8.0+20261021 로 올려 2.15.4 로 간다~~ → 3.8.0+20261118 로 올려 `2.15.4+vmware.2-vks.1` 로 간다(이 판도 경로는 「2.14.x 에서」뿐이다). 올리기 전에 (가) DB·registry PVC 를 Velero 로 백업하고(스키마 이동이 되돌릴 수 없음), (나) 바뀐 values 를 `--values-schema` 로 대조한다. 2.15.4 에는 `network.ipFamilies`·`vmciRelayProxy`·`createNetworkPolicy` 같은 칸이 있고, 손으로 넣던 업스트림 환경 변수는 칸이 없다.
 
 </details>
 
@@ -292,11 +306,12 @@ grep '^kind:' out.yaml | sort | uniq -c
   - [Using Private Registries with VKS Clusters](https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-0/managing-vsphere-kuberenetes-service-clusters-and-workloads/using-private-registries-with-tkg-service-clusters.html), [General Requirements for Installing Packages](https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-0/managing-vsphere-kuberenetes-service-clusters-and-workloads/installing-standard-packages-on-tkg-service-clusters/installing-standard-packages-on-tkg-cluster-using-tkr-for-vsphere-8-x/general-requirements.html)
 - Broadcom TechDocs, VCF 9.1
   - [Installing and Configuring Harbor](https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-1/using-harbor-as-vcf-service.html) (Last Updated October 23, 2026) — Regional Harbor 와 Supervisor Service Harbor
-  - [VKS Add-ons Release Notes](https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-1/release-notes/vks-addons-release-notes.html) (Last Updated October 26, 2026) — 3.6.0+20260320 ~ 3.8.0+20261021 의 Harbor 칸, 지원 표, Packages Removed
-- 패키지 원본: `projects.packages.broadcom.com/vsphere/supervisor/vks-standard-packages/3.8.0-20261021/vks-addons:3.8.0-20261021` 의 `packages/harbor.kubernetes.vmware.com/2.15.4+vmware.1-vks.1.yml`(Package, values 스키마, AddonConfigDefinition 어노테이션)과 그 Harbor bundle 의 `config/`(`values.star`, `add-rebase-rule-velero.yaml`, `scripts/generate-passwords.sh`). 렌더링은 [ytt v0.55.4](https://github.com/carvel-dev/ytt/releases/tag/v0.55.4)
+  - [VKS Add-ons Release Notes](https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-1/release-notes/vks-addons-release-notes.html) (Last Updated October 26, 2026) — 3.6.0+20260320 ~ 3.8.0+20261021 의 Harbor 칸, 지원 표, Packages Removed → 2026-12-17 다시 확인: Last Updated November 25, 2026, 3.8.0+20261118 의 `2.15.4+vmware.2-vks.1` 칸과 지원 표. 9.2 같은 주소는 404
+- 패키지 원본: `projects.packages.broadcom.com/vsphere/supervisor/vks-standard-packages/3.8.0-20261021/vks-addons:3.8.0-20261021` 의 `packages/harbor.kubernetes.vmware.com/2.15.4+vmware.1-vks.1.yml`(Package, values 스키마, AddonConfigDefinition 어노테이션)과 그 Harbor bundle 의 `config/`(`values.star`, `add-rebase-rule-velero.yaml`, `scripts/generate-passwords.sh`). 렌더링은 [ytt v0.55.4](https://github.com/carvel-dev/ytt/releases/tag/v0.55.4). → 2026-12-17: `.../3.8.0-20261118/vks-addons:3.8.0-20261118` 의 `2.15.4+vmware.2-vks.1.yml` 과 그 bundle(`config/` 비교, `.imgpkg/images.yml`, `trivy-adapter-photon`·`harbor-core`·`registry-photon` 이미지 config)
 - Harbor 업스트림
   - 릴리스: [v2.14.0](https://github.com/goharbor/harbor/releases/tag/v2.14.0) (2025-09-17), [v2.15.0](https://github.com/goharbor/harbor/releases/tag/v2.15.0) (2026-03-20), [v2.15.3](https://github.com/goharbor/harbor/releases/tag/v2.15.3) (2026-10-06, Breaking change 둘), [v2.15.4](https://github.com/goharbor/harbor/releases/tag/v2.15.4) (2026-10-09), [v2.16.0-rc1](https://github.com/goharbor/harbor/releases/tag/v2.16.0-rc1) (2026-10-27)
   - 보안 권고: [GHSA-2phj-cp9f-qq6w](https://github.com/goharbor/harbor/security/advisories/GHSA-2phj-cp9f-qq6w), [GHSA-wrw5-gmvj-gf23](https://github.com/goharbor/harbor/security/advisories/GHSA-wrw5-gmvj-gf23)
   - Helm 차트: [goharbor/harbor-helm v1.19.4](https://github.com/goharbor/harbor-helm/releases/tag/v1.19.4) (2026-10-16, appVersion 2.15.4)
+  - 2026-12-17 추가: 릴리스 [v2.15.5](https://github.com/goharbor/harbor/releases/tag/v2.15.5) (2026-11-12), [v2.16.0](https://github.com/goharbor/harbor/releases/tag/v2.16.0) (2026-11-10, Known Issue #24508), PR [#24176](https://github.com/goharbor/harbor/pull/24176)·[#24180](https://github.com/goharbor/harbor/pull/24180)(복제 `image` 필터), 권고 [GHSA-x955-mxjx-g5cj](https://github.com/goharbor/harbor/security/advisories/GHSA-x955-mxjx-g5cj), Makefile [v2.15.4](https://github.com/goharbor/harbor/blob/v2.15.4/Makefile)·[v2.15.5](https://github.com/goharbor/harbor/blob/v2.15.5/Makefile) 의 `TRIVYVERSION`, 차트 [v1.19.5](https://github.com/goharbor/harbor-helm/releases/tag/v1.19.5)·[v1.20.0](https://github.com/goharbor/harbor-helm/releases/tag/v1.20.0)
 
 다음 절 [11. Istio](CURRICULUM.md) 는 Part 4(트래픽·정책·배포)의 첫 절이다.
