@@ -167,7 +167,7 @@
 - [ ] 20 Multus: `4.3.1+vmware.1` → `vmware.2`
 - [ ] 21 Whereabouts: `0.9.4+vmware.3` → `vmware.4`
 - [ ] 22 NFS Client: 4.13.4 → `4.13.6+vmware.1-vks.1`
-- [ ] 23 Policy Bundle: `vks.3` → `0.2.0+vmware.1-vks.4`
+- [ ] 23 Policy Bundle: `vks.3` → `0.2.0+vmware.1-vks.4`. 2.3 의 「Gatekeeper 애드온도 `exemptNamespaces` 를 웹훅에서 아예 건너뛴다」 줄은 12절 흔한 실수 10번(2026-12-19, 라벨 허락일 뿐 Rego 웹훅 면제가 아님)에 맞춰 같이 고친다
 - [ ] 24 External Secrets Operator: 2.11.0 → `2.14.0+vmware.1-vks.1`(마이너 판이 셋 올랐다, 업스트림 변경을 같이 본다)
 - [ ] 25 Tekton Operator: `0.80.0+vmware.1` → `vmware.2`
 
