@@ -2,7 +2,7 @@
 
 > 커리큘럼: [CURRICULUM.md](CURRICULUM.md) · 앞 절: [13. Helm Controller](13-helm-controller.md) · 작성 2026-11-06
 > 등급: **[근거]** 출처에 그대로 있는 것, **[추론]** 여러 출처를 엮어 직접 내린 결론.
-> 기준 판: VKS Add-ons `3.8.0+20261021` (9.1 VKS Add-ons Release Notes, Last Updated November 4, 2026, 2026-11-06 확인). 판 호환은 이 문서에서 정리하지 않는다. [공식 호환 매트릭스](https://interopmatrix.broadcom.com/)와 릴리스 노트를 직접 볼 것.
+> 기준 판: ~~VKS Add-ons `3.8.0+20261021` (9.1 VKS Add-ons Release Notes, Last Updated November 4, 2026, 2026-11-06 확인)~~ → VKS Add-ons `3.8.0+20261118` 의 `1.7.4+vmware.4-vks.3` (9.1 VKS Add-ons Release Notes, Last Updated December 18, 2026, 2026-12-20 확인). 2026-12-20 점검에서 바뀐 곳은 「~~옛~~ → 새」로 표시했다. 판 호환은 이 문서에서 정리하지 않는다. [공식 호환 매트릭스](https://interopmatrix.broadcom.com/)와 릴리스 노트를 직접 볼 것.
 
 Vault Injector 애드온은 **Pod 에 비밀값을 넣어 주는 승인 웹훅 하나**다. 비밀값 저장소는 들어 있지 않다. 저장소는 Supervisor 쪽 **Secret Store 서비스**(OpenBao 기반)이고, 이 패키지는 VKS 클러스터 안에서 Pod 정의를 고쳐 에이전트 컨테이너를 끼워 넣는 일만 한다.
 
@@ -52,7 +52,7 @@ flowchart LR
 
 [근거] ClusterRole 은 `mutatingwebhookconfigurations` get·list·watch·patch 와 `nodes` get 뿐이고, 비밀값·Pod 권한은 자기 네임스페이스 Role 안에 있다. `resourceNames` 제한은 없다. (bundle `config/config.yml`) [추론] cluster-admin 보다는 좁지만, 클러스터의 다른 변형 웹훅까지 patch 할 수 있는 권한이다.
 
-### 판과 지원 등급 (3.8.0+20261021 기준)
+### 판과 지원 등급 (~~3.8.0+20261021~~ → 3.8.0+20261118 기준)
 
 [근거] 9.1 VKS Add-ons Release Notes 의 저장소별 표.
 
@@ -62,10 +62,15 @@ flowchart LR
 | 3.6.0+20260416 | `1.6.2+vmware.1-vks.2` | 취약점 수정 |
 | 3.7.0+20260618 | `1.7.4+vmware.1-vks.1` | Kubernetes 1.34 이상에서 priority class 설정 지원. `1.6.2+vmware.1-vks.2` 에서 부드러운 업그레이드 |
 | 3.7.0+20260723 ~ 20260924 | `1.7.4+vmware.2-vks.1` | 3.7.0+20260924 에 Windows 노드 알려진 문제 등재 |
-| **3.8.0+20261021** | **`1.7.4+vmware.4-vks.1`** | Windows 클러스터는 지원하지 않음. 워커 노드 없는 Linux 클러스터는 지원. Windows 관련 알려진 문제 해결 |
+| 3.8.0+20261021 | `1.7.4+vmware.4-vks.1` | Windows 클러스터는 지원하지 않음. 워커 노드 없는 Linux 클러스터는 지원. Windows 관련 알려진 문제 해결 |
+| **3.8.0+20261118** | **`1.7.4+vmware.4-vks.3`** | What's New 문장 없음. 업스트림 링크와 업그레이드 경로(「vks.2 에서」·「vks.1 에서」 부드러운 업그레이드)만 적힘 (2026-12-20 추가) |
 
-- [근거] 3.8.0+20261021 표에서 Product 등급이다. VKr 과의 짝은 [공식 호환 매트릭스](https://interopmatrix.broadcom.com/)로 확인한다.
-- [근거] 업스트림 `hashicorp/vault-k8s` 는 v1.7.4 가 2026-04-30, v1.7.7 이 2026-10-27 에 나왔다. 패키지는 v1.7.4 이미지다(bundle `.imgpkg/images.yml`, 다이제스트 `sha256:e0060c82…`).
+- [근거] ~~3.8.0+20261021 표에서 Product 등급이다.~~ → 3.8.0+20261021·3.8.0+20261118 표 모두 Product 등급이고, 20261118 지원 표는 다섯 VKr 칸이 모두 Yes 다(2026-12-20 확인). VKr 과의 짝은 [공식 호환 매트릭스](https://interopmatrix.broadcom.com/)로 확인한다.
+- [근거] 업스트림 `hashicorp/vault-k8s` 는 v1.7.4 가 2026-04-30, v1.7.7 이 2026-10-27 에 나왔다. ~~패키지는 v1.7.4 이미지다(bundle `.imgpkg/images.yml`, 다이제스트 `sha256:e0060c82…`).~~ → 패키지 이미지의 태그·라벨은 v1.7.4 다(bundle `.imgpkg/images.yml`, 다이제스트 `sha256:e0060c82…`). 다만 실행 파일은 v1.7.4 소스로 빌드되지 않았다. 바로 아래 2026-12-20 근거를 본다.
+- [근거] (2026-12-20 추가) 업스트림은 v1.8.0(2026-11-27, Go 1.27.4, 기본 Vault 2.2.2, `vault.hashicorp.com/agent-binary` 어노테이션 추가)까지 나갔다. GitHub Security Advisories 는 0건이다. (GitHub releases·security-advisories API, 2026-12-20 확인)
+- [근거] (2026-12-20 추가) 3.8.0+20261118 의 `vks.3` 과 20261021 의 `vks.1` 을 비교했다. Package 는 판 이름·bundle 태그·`packaging.carvel.dev/revision` 만 다르고 `releasedAt` 은 둘 다 `2025-12-01T10:00:00Z`, AddonConfigDefinition 은 이름 한 줄만 다르다. bundle 은 `config/config.yml` 의 기본 에이전트 이미지 한 줄(5절 2번)과 인젝터 이미지 다이제스트만 다르다. 새 인젝터 이미지는 2026-10-29 에 구워졌고 Alpine 3.23.4 → 3.23.7, Go 1.26.2 → 1.27.2, `golang.org/x/crypto` v0.35.0 → v0.57.0, `golang.org/x/net` v0.35.0 → v0.60.0 으로 바뀌었다. (bundle `sha256:f576dfcf…`·`sha256:ec8967cc…` 익명 pull, 이미지 config·실행 파일 문자열, 2026-12-20 실측)
+- [근거] (2026-12-20 추가) 그런데 두 판의 실행 파일 모두 `k8s.io/client-go@v0.32.2`·`sigs.k8s.io/controller-runtime@v0.20.2`·`hashicorp/vault/sdk@v0.15.0`·`operator-lib@v0.17.0` 를 담고 있고, 이것은 업스트림 v1.7.4 의 go.mod(client-go v0.35.2·sdk v0.25.1·operator-lib v0.19.0)가 아니라 **v1.6.2 의 go.mod** 와 같다. `vks.3` 실행 파일의 빌드 정보 `vcs.revision` 은 `d71b447f…` 로 업스트림 **v1.6.2 태그 커밋**(「Preparing v1.6.2 release」, 2025-02-26)이고 `vcs.modified=true` 다. `vks.1` 의 `vcs.revision` 은 업스트림에 없는 커밋(`6a444c36…`, 2026-05-19)이다. v1.7.0 에서 더해진 어노테이션 `vault.hashicorp.com/template-lease-renewal-threshold` 문자열은 두 실행 파일 어디에도 없다(업스트림 v1.7.4 `annotations.go` 에는 있음). (실행 파일 문자열, 업스트림 go.mod·tags·compare API, 2026-12-20 확인)
+- [추론] 그래서 「1.7.4」는 이미지 태그·라벨의 판이고, 인젝터 코드는 v1.6.2 에 Broadcom 이 의존성만 올린(그리고 `vcs.modified` 만큼 고친) 것으로 본다. v1.6.2 → v1.7.4 사이 업스트림 코드 변경은 위 어노테이션 하나와 의존성·CI 변경뿐이라(compare API), 동작 차이는 그 어노테이션이 먹지 않는다는 점에 그친다. 5절 12번을 본다. 공개 문서는 이 차이를 적지 않는다.
 - [근거] Product 등급이라도 지원 범위는 애드온 자체의 동작이고, 공개 문서에 없는 매개변수와 사용자 ytt 오버레이는 지원 밖이다. (9.1 릴리스 노트 Scope of Support Boundaries)
 
 ---
@@ -93,7 +98,7 @@ Carvel 기초는 [`../carvel-kapp.md`](../carvel-kapp.md), 두 설치 경로는 
 | `ClusterCR` | `Cluster/<cluster>` (`cluster.x-k8s.io/v1beta2`) | 예 |
 | `vaultConfig` | `Secret/<cluster>-vault-secret` | 아니오 (`constraints: optional`) |
 
-출력은 워크로드 클러스터의 `vmware-system-tkg/<cluster>-vault-k8s-data-values` Secret 이고, 키는 아래처럼 옮겨진다. [근거] (AddonConfigDefinition `vault-injector.kubernetes.vmware.com.1.7.4---vmware.4-vks.1`)
+출력은 워크로드 클러스터의 `vmware-system-tkg/<cluster>-vault-k8s-data-values` Secret 이고, 키는 아래처럼 옮겨진다. [근거] (AddonConfigDefinition `vault-injector.kubernetes.vmware.com.1.7.4---vmware.4-vks.1`, 2026-12-20 추가: `vks.3` 의 ACD 는 이름 한 줄만 다르고 본문이 같다)
 
 | `<cluster>-vault-secret` 키 | 만들어지는 값 | AddonConfig 로 준 값과의 관계 |
 |---|---|---|
@@ -122,7 +127,8 @@ Carvel 기초는 [`../carvel-kapp.md`](../carvel-kapp.md), 두 설치 경로는 
 
 ### 2.4 업그레이드
 
-- [근거] `1.7.4+vmware.4-vks.1` 의 판 정보에 업그레이드 경로는 따로 적혀 있지 않다. 앞 판들은 바로 앞 판에서의 부드러운 업그레이드를 적었다.
+- ~~[근거] `1.7.4+vmware.4-vks.1` 의 판 정보에 업그레이드 경로는 따로 적혀 있지 않다. 앞 판들은 바로 앞 판에서의 부드러운 업그레이드를 적었다.~~ → [근거] `1.7.4+vmware.4-vks.1` 의 판 정보에는 업그레이드 경로가 따로 없고, `1.7.4+vmware.4-vks.3` 은 「vks.2 에서」·「vks.1 에서」 부드러운 업그레이드를 적는다. 그런데 `vks.2` 는 릴리스 노트의 어느 지원 표에도 없고, 공개 저장소 3.8.0-20261021·3.8.0-20261118 의 `packages/vault-injector.kubernetes.vmware.com/` 에도 `vks.1`·`vks.3` 하나씩뿐이다. (9.1 릴리스 노트, 두 저장소 익명 pull, 2026-12-20 확인)
+- [추론] 12절 Gatekeeper 와 같은 모양이다. 공개 경로로 올리는 사람은 `vks.1` → `vks.3` 만 겪는다. 두 판은 values 스키마·ACD 본문이 같아서, values 를 고치지 않아도 되는 업그레이드로 본다.
 - [근거] 패키지에는 인젝터를 다시 띄우는 장치가 하나 있다. CA 값이 있으면 Pod 어노테이션 `vault-injector.kubernetes.vmware.com/server-cert-checksum` 을 붙여 CA 가 바뀔 때 롤링한다. 환경 변수를 컨테이너 시작 때만 읽기 때문이다. (bundle `config/config.yml` 주석)
 - [추론] 인젝터를 올려도 **이미 뜬 Pod 의 에이전트는 그대로**다. 주입은 Pod 생성 때 일어나므로 에이전트 이미지·설정을 바꾸려면 워크로드를 다시 띄워야 한다.
 
@@ -138,6 +144,9 @@ mkdir bundle
 crane export "$R@sha256:f576dfcfeb6e72ea532a56ce59f62a83e5751121ddd6580d47690e87421882f3" bundle.tar
 tar -xf bundle.tar -C bundle
 ytt -f bundle/config | grep -c '^kind:'     # 13
+# 2026-12-20: 3.8.0+20261118 의 vks.3 bundle 은
+#   R=.../vks-standard-packages/3.8.0-20261118/vks-addons, 다이제스트 sha256:ec8967cc567eafdfc77852e17aa31128d115b223e171188220740751b4cbac9c
+#   config/ 는 기본 에이전트 이미지 한 줄만 달라 리소스 수·구성은 같다 (diff, ytt 재렌더링은 안 함)
 ```
 
 values 를 바꿔 가며 결과를 본 표다. (2026-11-06 실측, ytt v0.55.4) 값 파일은 첫 줄에 `#@data/values`, 둘째 줄에 `---` 를 적어 `ytt -f bundle/config -f values.yml` 로 넘긴다. 이 머리가 없으면 오류 없이 값이 무시되니, 평범한 YAML 이라면 `--data-values-file values.yml` 을 쓴다.
@@ -192,11 +201,11 @@ agentInjectVaultCACertBytes: <base64 PEM CA>
 
 ```bash
 vcf package install vault-injector -p vault-injector.kubernetes.vmware.com \
-  -v 1.7.4+vmware.4-vks.1 --values-file vault-injector-values.yaml -n my-packages
+  -v 1.7.4+vmware.4-vks.3 --values-file vault-injector-values.yaml -n my-packages   # 2026-12-20: vks.1 → vks.3 (3.8.0+20261118)
 vcf package installed get vault-injector -n my-packages
 ```
 
-[근거] 위 이미지 주소는 익명으로 manifest 를 받을 수 있었다(`crane manifest`, 2026-11-06). 다만 Secret Store 판과 맞는 태그인지는 공개 문서로 확인하지 못했다. [추론] `vks_cluster_version`·CA 키처럼 공개 문서에 없는 값은 Broadcom 지원 범위 밖일 수 있다(1절 지원 범위).
+[근거] 위 이미지 주소는 익명으로 manifest 를 받을 수 있었다(`crane manifest`, 2026-11-06, 2026-12-20 다시 200). 다만 Secret Store 판과 맞는 태그인지는 공개 문서로 확인하지 못했다. (2026-12-20 추가) `vks.3` 의 기본값이 가리키는 `9.1.2/openbao_ssl:2.7.1` 과 같은 경로는 공개 레지스트리에 없다(5절 2번). [추론] `vks_cluster_version`·CA 키처럼 공개 문서에 없는 값은 Broadcom 지원 범위 밖일 수 있다(1절 지원 범위).
 
 ### 3.4 Pod 에 비밀값 넣기
 
@@ -290,7 +299,7 @@ kubectl -n demo logs nginx -c vault-agent-init
 ## 5. 흔한 실수
 
 1. **9.1 문서 예시를 그대로 붙이면 토큰 없는 빈 볼륨이 된다.** [근거] Inject Secrets in to Pods on VKS Clusters (VCF 9.1)의 예시는 `volumes` 의 `secret:` 에서 끝나고 `secretName` 이 없다. YAML 로는 값이 null 이다. [추론] 볼륨 원본이 비면 Kubernetes 기본값 처리(`SetDefaults_Volume`)로 emptyDir 이 되므로 Pod 는 만들어질 수 있고, 서비스 계정 경로가 빈 볼륨으로 덮여 `vault-agent-init` 의 로그인이 실패할 것이다. 9.0 문서처럼 `secretName: test-service-account-token` 을 넣는다.
-2. **기본 에이전트 이미지는 받을 수 없는 주소다.** [근거] `agentInjectVaultImage` 가 비면 `*.packages.vcfd.broadcom.net` 호스트의 `openbao_ssl:2.2.1` 로 렌더링된다. kbld 는 환경 변수 값을 바꾸지 않는다. [근거] 이 호스트는 공개 DNS 에서 풀리지 않았다(`dig +short`, 2026-11-06). [추론] 값이 없으면 주입된 Pod 의 `vault-agent-init` 가 ImagePullBackOff 로 멈춘다. [근거] Add-on 경로라도 안심할 수 없다. KB 452236 은 VCF 9.1·VKS 3.7.0·외부 또는 Regional Harbor 환경에서 `AGENT_INJECT_VAULT_IMAGE` 가 Supervisor 내부 주소(`mgmt-image-proxy.kube-system.svc.cluster.local`)가 되어 VKS 클러스터에서 풀리지 않는 문제를 적었고, 해결 판을 VCF 9.1.1·VKS 3.7.1 로, 우회책을 Pod 어노테이션으로 이미지 덮어쓰기와 vCenter 에서 서비스 직접 설치로 적었다. [추론] 그 어노테이션은 업스트림의 `vault.hashicorp.com/agent-image` 로 보인다(KB 본문에서 예시를 읽지 못했다). 3.2 마지막 명령으로 값을 먼저 본다. 폐쇄망이면 Secret Store 설치 때 `agentInjectImage` 도 지정해야 한다(Configure the agentInjectImage Parameter for Air-Gapped Environments).
+2. **기본 에이전트 이미지는 받을 수 없는 주소다.** [근거] `agentInjectVaultImage` 가 비면 `*.packages.vcfd.broadcom.net` 호스트의 `openbao_ssl:2.2.1` 로 렌더링된다. kbld 는 환경 변수 값을 바꾸지 않는다. [근거] 이 호스트는 공개 DNS 에서 풀리지 않았다(`dig +short`, 2026-11-06). [추론] 값이 없으면 주입된 Pod 의 `vault-agent-init` 가 ImagePullBackOff 로 멈춘다. [근거] Add-on 경로라도 안심할 수 없다. KB 452236 은 VCF 9.1·VKS 3.7.0·외부 또는 Regional Harbor 환경에서 `AGENT_INJECT_VAULT_IMAGE` 가 Supervisor 내부 주소(`mgmt-image-proxy.kube-system.svc.cluster.local`)가 되어 VKS 클러스터에서 풀리지 않는 문제를 적었고, 해결 판을 VCF 9.1.1·VKS 3.7.1 로, 우회책을 Pod 어노테이션으로 이미지 덮어쓰기와 vCenter 에서 서비스 직접 설치로 적었다. [추론] 그 어노테이션은 업스트림의 `vault.hashicorp.com/agent-image` 로 보인다(KB 본문에서 예시를 읽지 못했다). [근거] (2026-12-20 추가) `vks.3` 에서는 기본값이 ~~`.../secret-store-service/9.0.0/openbao_ssl:2.2.1`~~ → `.../secret-store-service/9.1.2/openbao_ssl:2.7.1` 로 바뀌었고 호스트는 그대로 `vsphere-docker-virtual.packages.vcfd.broadcom.net` 이다. 이 호스트는 여전히 공개 DNS 에서 풀리지 않고, 공개 레지스트리 `projects.packages.broadcom.com` 에는 `vsphere/iaas/secret-store-service/9.1.0`·`9.1.1`·`9.1.2/openbao_ssl` 저장소가 없다(`NAME_UNKNOWN`, `9.0.0/openbao_ssl:2.2.1` 은 200). (`dig +short`, 레지스트리 API, 2026-12-20 확인) [추론] 기본값의 판이 올랐다고 받을 수 있게 된 것은 아니다. 3.2 마지막 명령으로 값을 먼저 본다. 폐쇄망이면 Secret Store 설치 때 `agentInjectImage` 도 지정해야 한다(Configure the agentInjectImage Parameter for Air-Gapped Environments).
 3. **`resources` 를 바꿔도 인젝터 자원은 그대로다.** [근거] 번들에서 `resources` 값은 어디에도 쓰이지 않아 3.1 처럼 결과가 같다. Package 스키마 설명은 「vault-injector 컨테이너」용이라 적었지만, 인젝터 컨테이너 자원은 `nsLimitRange` 로 정해진다. [추론] LimitRange 는 Pod 생성 때만 적용되므로 값을 바꾼 뒤 `kubectl -n vks-vault-injector rollout restart deploy vault-injector` 로 다시 띄워야 한다. 반면 AddonConfig 의 `resources` 는 **주입되는 에이전트 사이드카** 값(`agentInjectCpuRequest` 등)이다. 이름이 같고 뜻이 다르다.
 4. **문서 안에서 role 이름이 갈린다.** [근거] 9.1 문서 본문은 role 이름을 `vks_namespace-vks_cluster_name`(하이픈)이라 하고, 예시 어노테이션은 `'vks-namespace/vks-cluster-name'`(슬래시)이다. [추론] `vault-agent-init` 로그에 로그인 거절이 보이면 `role` 과 `auth-path` 부터 본다.
 5. **limit 을 비워도 사라지지 않는다.** [근거] AddonConfigDefinition 은 사이드카 limit 을 「null 이면 뺀다」고 설명한다. 경우를 나누면, `limits` 키를 빼면 템플릿이 값을 옮기지 않아 번들 기본값 500m·128Mi 가 남고, 빈 문자열이면 vault-k8s 가 빈 환경 변수를 무시하고 깃발 기본값 500m·128Mi 를 쓴다(`flags.go`). [추론] null 이면 키는 있고 값이 없어 템플릿의 `.Values.resources.limits.cpu` 가 nil 오류를 낼 수 있다(컨트롤러의 값 처리는 미확인). 어느 쪽이든 limit 이 사라지리라 기대하지 말고 주입된 Pod 에서 직접 본다. Pod 별 조정은 어노테이션 `vault.hashicorp.com/agent-limits-cpu` 류로 한다.
@@ -300,6 +309,7 @@ kubectl -n demo logs nginx -c vault-agent-init
 9. **이미 뜬 Pod 에는 주입되지 않는다.** [추론] 웹훅 규칙에 `UPDATE` 가 있어도 실행 중인 Pod 에는 컨테이너를 더할 수 없으므로, 주입은 Pod 생성 때의 일이다(2.4). Deployment 의 Pod 템플릿을 고쳐 재배포한다.
 10. **vSphere Pod 문서의 경로를 그대로 믿으면 파일을 못 찾는다.** [근거] Inject Secrets in to a vSphere Pod 문서는 파일이 `/vault/secrets/agent-inject-secret-config.txt` 라 하지만, 어노테이션 접미사가 파일 이름이므로 업스트림 규칙으로는 `/vault/secrets/config.txt` 다. 같은 문서 예시의 볼륨 이름도 `token`·`vault-token` 으로 어긋난다. [추론] VKS 에서도 `ls /vault/secrets/` 로 먼저 본다.
 11. **Windows 노드.** [근거] 3.8.0+20261021 은 Windows 클러스터를 지원하지 않는다. 앞 판의 알려진 문제는 이 판에서 해결로 적혔다. 앞 판을 쓰는 동안 ClusterAddon 이 `Ready: False` 면 2.1 의 라벨로 끈다.
+12. **(2026-12-20 추가) 「1.7.4」 를 믿고 1.7 의 어노테이션을 쓰면 아무 일도 없다.** [근거] VKS 인젝터 실행 파일은 업스트림 v1.6.2 소스·의존성으로 빌드됐고, v1.7.0 에서 생긴 `vault.hashicorp.com/template-lease-renewal-threshold` 문자열이 들어 있지 않다(1절 판 근거). [추론] 이 어노테이션을 달아도 에이전트 설정에 `lease_renewal_threshold` 가 들어가지 않고 오류도 나지 않을 것이다. 업스트림 문서는 최신 판 기준이니, 어노테이션을 쓰기 전에 주입된 Pod 의 에이전트 설정(`vault-agent-init` 컨테이너의 `VAULT_CONFIG` 환경 변수, base64 JSON. `agent-configmap` 을 쓰면 이 변수가 없다. v1.6.2 `container_env.go`)에 값이 들어갔는지 본다. 업스트림 v1.8.0 의 `vault.hashicorp.com/agent-binary` 도 같은 이유로 없다고 보고 쓰지 않는다.
 
 ---
 
@@ -320,9 +330,9 @@ kubectl -n demo logs nginx -c vault-agent-init
 
 ---
 
-## 7. 출처 (모두 2026-11-06 확인)
+## 7. 출처 (~~모두 2026-11-06 확인~~ → 따로 적지 않은 것은 2026-11-06 확인)
 
-- VKS Add-ons Release Notes (9.1, Last Updated November 4, 2026): <https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-1/release-notes/vks-addons-release-notes.html>
+- VKS Add-ons Release Notes (9.1, ~~Last Updated November 4, 2026~~ → Last Updated December 18, 2026, 2026-12-20 확인. 9.2 같은 주소는 404): <https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-1/release-notes/vks-addons-release-notes.html>
 - Installing and Configuring the Secret Store Service (9.1, Last Updated November 4, 2026): <https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-1/using-secret-store-service-with-vsphere-supervisor.html>
 - Install and Configure Secret Store Service as a Supervisor Service (9.1): <https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-1/using-secret-store-service-with-vsphere-supervisor/install-and-configure-secret-store-as-a-supervisor-service.html>
 - Configure the agentInjectImage Parameter for Air-Gapped Environments (9.1): <https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-1/using-secret-store-service-with-vsphere-supervisor/configure-the-agentinjectimage-parameter-for-air-gapped-environments.html>
@@ -332,6 +342,9 @@ kubectl -n demo logs nginx -c vault-agent-init
 - 패키지 원본: `projects.packages.broadcom.com/vsphere/supervisor/vks-standard-packages/3.8.0-20261021/vks-addons:3.8.0-20261021` 의 `packages/vault-injector.kubernetes.vmware.com/` 와 bundle(다이제스트 `sha256:f576dfcf…`), 익명 pull
 - KB 452236, VKS Guest Clusters fail to pull Vault Injector sidecar image: <https://knowledge.broadcom.com/external/article/452236>
 - vault-k8s v1.7.4: <https://github.com/hashicorp/vault-k8s/tree/v1.7.4>, 릴리스: <https://github.com/hashicorp/vault-k8s/releases>
+- (2026-12-20) 3.8.0+20261118 저장소 `.../vks-standard-packages/3.8.0-20261118/vks-addons:3.8.0-20261118` 의 `packages/vault-injector.kubernetes.vmware.com/1.7.4+vmware.4-vks.3.yml` 과 bundle(`sha256:ec8967cc…`), 인젝터 이미지 `sha256:a1a0b295…`, 익명 pull
+- (2026-12-20) vault-k8s v1.6.2 태그 커밋: <https://github.com/hashicorp/vault-k8s/commit/d71b447f1e75b7def6a426c8bb78a2db6d1055b8>, v1.6.2 go.mod: <https://github.com/hashicorp/vault-k8s/blob/v1.6.2/go.mod>, v1.7.4 go.mod: <https://github.com/hashicorp/vault-k8s/blob/v1.7.4/go.mod>, v1.6.2...v1.7.4 비교: <https://github.com/hashicorp/vault-k8s/compare/v1.6.2...v1.7.4>
+- (2026-12-20) vault-k8s v1.8.0: <https://github.com/hashicorp/vault-k8s/releases/tag/v1.8.0>
 - vault-helm 웹훅 템플릿: <https://github.com/hashicorp/vault-helm/blob/main/templates/injector-mutating-webhook.yaml>
 - Agent Sidecar Injector: <https://developer.hashicorp.com/vault/docs/deploy/kubernetes/injector>, Annotations: <https://developer.hashicorp.com/vault/docs/deploy/kubernetes/injector/annotations>
 - Kubernetes `SetDefaults_Volume`: <https://github.com/kubernetes/kubernetes/blob/master/pkg/apis/core/v1/defaults.go>
