@@ -2,7 +2,7 @@
 
 > 커리큘럼: [CURRICULUM.md](CURRICULUM.md) · 앞 절: [12. Gatekeeper](12-gatekeeper.md) · 작성 2026-11-06
 > 등급: **[근거]** 출처에 그대로 있는 것, **[추론]** 여러 출처를 엮어 직접 내린 결론.
-> 기준 판: VKS Add-ons `3.8.0+20261021` (9.1 VKS Add-ons Release Notes, Last Updated November 4, 2026, 2026-11-06 확인). 판 호환은 이 문서에서 정리하지 않는다. [공식 호환 매트릭스](https://interopmatrix.broadcom.com/)와 릴리스 노트를 직접 볼 것.
+> 기준 판: ~~VKS Add-ons `3.8.0+20261021` (9.1 VKS Add-ons Release Notes, Last Updated November 4, 2026, 2026-11-06 확인)~~ → VKS Add-ons `3.8.0+20261118` 의 `1.5.5+v4.02.00-vmware.4-vks.1` (9.1 VKS Add-ons Release Notes, Last Updated December 18, 2026, 2026-12-19 확인). 2026-12-19 점검에서 바뀐 곳은 「~~옛~~ → 새」로 표시했다. 판 호환은 이 문서에서 정리하지 않는다. [공식 호환 매트릭스](https://interopmatrix.broadcom.com/)와 릴리스 노트를 직접 볼 것.
 > 실측 범위: 패키지를 익명으로 받아 ytt 로 렌더링하고 실습의 Flux 리소스 YAML 을 패키지 CRD 스키마로 검사했다. **실제 VKS 클러스터에 설치해 보지는 않았다.** 클러스터 동작에 관한 문장은 그래서 대부분 [추론]이다.
 
 VKS 의 Helm Controller 애드온은 **Flux 의 helm-controller 와 source-controller 두 개만 담은 Carvel 패키지**다. Flux 전체가 아니다. kustomize-controller 도 notification-controller 도 없다. Helm 차트를 `HelmRelease` 라는 리소스로 선언해 두면 컨트롤러가 설치·업그레이드·복구를 맡는다.
@@ -38,9 +38,9 @@ flowchart LR
 - [근거] CRD 8개는 `helmreleases`·`extendedhelmreleases`, 소스 쪽 `gitrepositories`·`helmrepositories`·`helmcharts`·`ocirepositories`·`buckets`·`externalartifacts` 다. 그래서 Git 저장소의 차트도 쓸 수 있다. 단 Git 의 YAML 을 그대로 적용하는 `Kustomization` 은 없다. (같은 렌더링)
 - [근거] `helm-controller` Pod 안에는 Broadcom 이 더한 `file-cleaner` 컨테이너가 같이 돈다. 기본값으로 60분마다 `/tmp` 의 60분 지난 파일을 지운다(패키지 스키마 `fileAgeMinutes`·`intervalMinutes`). 업스트림 Flux 에는 없는 컨테이너다.
 
-### 판과 지원 등급 (3.8.0+20261021 기준)
+### 판과 지원 등급 (~~3.8.0+20261021~~ → 3.8.0+20261118 기준)
 
-[근거] 9.1 VKS Add-ons Release Notes 의 저장소별 표. 3.8.0+20261021 에서 Product 등급이다. VKr 과의 짝은 [공식 호환 매트릭스](https://interopmatrix.broadcom.com/)로 확인한다.
+[근거] 9.1 VKS Add-ons Release Notes 의 저장소별 표. ~~3.8.0+20261021~~ → 3.8.0+20261021·3.8.0+20261118 모두 Product 등급이고, 20261118 지원 표는 VKr 1.37~1.33 다섯 칸이 모두 Yes 다(2026-12-19 확인). VKr 과의 짝은 [공식 호환 매트릭스](https://interopmatrix.broadcom.com/)로 확인한다.
 
 | 처음 실린 저장소 | Helm Controller 판 | Helm SDK | source-controller | 바뀐 점(릴리스 노트) |
 |---|---|---|---|---|
@@ -49,9 +49,14 @@ flowchart LR
 | 3.7.0+20260723 | 1.5.5+v4.02.00-vmware.1-vks.1 | 4.2.0 | 1.8.5 | 취약점 수정, 레거시 SHA1 체크섬 지원 제거 |
 | 3.7.0+20260827 | 1.5.5+v4.02.00-vmware.2-vks.1 | 4.2.0 | 1.8.5 | 업스트림 변경 없음. 두 컨트롤러를 Linux 워커에만 배치, `resourceQuotaConfiguration` 켠 클러스터의 설치 실패 수정 |
 | 3.8.0+20261021 | 1.5.5+v4.02.00-vmware.3-vks.1 | 4.2.0 | 1.8.5 | `ExtendedHelmRelease` 도입, CNI 지원을 위한 host network 지원 |
+| 3.8.0+20261118 | 1.5.5+v4.02.00-vmware.4-vks.1 | 4.2.0 | 1.8.5 | What's New 문장 없음. 업그레이드 경로만 「1.5.4-v4.01.04-vmware.1-vks.1 에서 1.5.5-v4.02.00-vmware.4-vks.1 로」 (2026-12-19 추가) |
 
 - [근거] 판 이름의 `v4.02.00` 은 Helm SDK 판이다. 3.8.0 이미지의 실행 파일 안 빌드 정보로 `helm-controller/api v1.5.5`, `helm.sh/helm/v4 v4.2.0`, `source-controller/api v1.8.5`, Go 1.26.9 를 확인했다. 이미지 환경 변수는 `GODEBUG=fips140=only` 다. (2026-11-06 실측)
-- [근거] 업스트림 최신은 helm-controller v1.7.1, source-controller v1.10.1, Flux v2.10.0 (모두 2026-10-26)이고, v1.5.5 는 2026-05-20 판이다. (GitHub releases, 2026-11-06 확인)
+- ~~[근거] 업스트림 최신은 helm-controller v1.7.1, source-controller v1.10.1, Flux v2.10.0 (모두 2026-10-26)이고, v1.5.5 는 2026-05-20 판이다. (GitHub releases, 2026-11-06 확인)~~ → [근거] 업스트림 최신은 helm-controller v1.7.3, source-controller v1.10.3, Flux v2.10.2 (모두 2026-12-10)이다. v1.5 줄기에는 v1.5.5(2026-05-20) 뒤 새 태그가 없다. (GitHub releases·tags, 2026-12-19 확인)
+- [근거] (2026-12-19 추가) 3.8.0+20261118 의 `vmware.4` 와 20261021 의 `vmware.3` 을 비교했다. Package 의 values 스키마는 같고, 판 이름·`releasedAt`(2026-11-04)·bundle 다이제스트·`AddonConfigDefinition` 만 다르다. bundle 은 `config/` 에서 이미지 태그 다섯 곳만 다르고, 이미지 넷(helm-controller·source-controller·file-cleaner·curl)은 새로 구웠다. 새 helm-controller 실행 파일은 Go 1.26.10 으로 빌드됐고 모듈 경로에 `helm.sh/helm/v4@v4.2.0`·`helm-controller/api@v1.5.5`·`source-controller/api@v1.8.5` 가 그대로 남아 있다. 이미지 환경 변수도 그대로 `GODEBUG=fips140=only` 다. (bundle `sha256:0f0419fe…`·`sha256:49153228…` 익명 pull, 이미지 config·실행 파일 문자열, 2026-12-19 실측)
+- [추론] 그래서 `vmware.4` 는 업스트림 코드가 그대로이고 Go·기반 이미지와 2.1 의 ACD 템플릿만 바뀐 재빌드로 본다. 릴리스 노트에 변경 설명이 없는 것과도 맞는다.
+- [근거] Helm 은 2026-12-06·07 에 v4 권고 7건을 냈고(High 1: GHSA-7jrj-346p-74mh, Medium 6), 영향 범위는 모두 `>= 4.0.0, <= 4.3.2`, 고친 판은 4.3.3 이다. 업스트림 helm-controller v1.7.3 과 source-controller v1.10.3 은 Helm 을 4.3.3 으로 올렸다. (helm/helm Security Advisories, 두 컨트롤러 CHANGELOG, 2026-12-19 확인)
+- [추론] `vmware.4` 이미지는 권고 공개(12-06)보다 한 달 앞선 11-04 에 구워졌고 모듈 판이 v4.2.0 이라, 이 권고들의 고침은 들어 있지 않다고 본다. Broadcom 이 따로 백포트했는지는 공개 자료로 알 수 없다. 5절 14번을 본다.
 - [추론] 3.8.0 은 helm-controller 업스트림보다 마이너 둘이 뒤다. 그런데 [fluxcd.io 문서](https://fluxcd.io/flux/components/helm/helmreleases/)는 최신 판을 기준으로 적으니, 거기서 본 기능이 VKS 에 없을 수 있다. 예를 들어 v1.7.0 의 `.spec.chart.kind: OCIRepository` 는 패키지 CRD 에 없다. 업스트림 문서를 볼 때는 [태그 v1.5.5 의 spec](https://github.com/fluxcd/helm-controller/blob/v1.5.5/docs/spec/v2/helmreleases.md)을 연다.
 
 ### Helm 4 가 바꾼 기본값
@@ -82,6 +87,8 @@ flowchart LR
 
 [근거] `AddonConfigDefinition`(Package 어노테이션에 gzip+base64 로 들어 있음)의 `templateOutputResources` 가 Cluster CR 의 값을 읽어 `clusterDomain` 과 `coreDNSIP` 를 자동으로 채운다. `coreDNSIP` 는 서비스 CIDR 첫 대역에서 계산한다.
 
+- [근거] (2026-12-19 추가) `vmware.4` 의 ACD 는 이 템플릿을 고쳤다. `vmware.3` 은 `and .Dependencies.ClusterCR.spec.clusterNetwork .Dependencies.ClusterCR.spec.clusterNetwork.serviceDomain` 처럼 필드를 바로 읽는데, `vmware.4` 는 `hasKey` 로 `clusterNetwork`·`serviceDomain`·`services`·`cidrBlocks` 가 있는지부터 본다. 새 템플릿의 주석은 「Cluster CR 필드는 선택 사항이고 템플릿이 `missingkey=error` 로 돌기 때문」이라고 적는다. Cluster API v1beta2 의 `clusterNetwork`·`services`·`serviceDomain` 은 모두 `+optional`·`omitempty` 다. (두 판의 ACD, cluster-api `api/core/v1beta2/cluster_types.go`, 2026-12-19 확인)
+- [추론] Go `text/template` 는 `missingkey=error` 일 때 맵에 없는 키를 읽으면 바로 실행을 멈추고, `and` 는 앞 인자가 비면 뒤를 보지 않는다. 그래서 `vmware.3` 은 Cluster CR 에 `spec.clusterNetwork` 가 없거나, 있어도 `serviceDomain` 또는 `services` 가 빠지면 values Secret 을 만들지 못했을 것이다. 반대로 셋이 다 있는 흔한 Cluster 에서는 두 판의 결과가 같다. helm v4.3.2 로 바꿔 렌더링해 넷 모두 있는 경우·`serviceDomain` 없음·`clusterNetwork` 없음·`services` 없음의 출력 값이 두 판에서 같음은 확인했지만, helm 은 `missingkey=error` 로 돌지 않아 `vmware.3` 의 실패 자체는 재현하지 못했다(2026-12-19 실측). 릴리스 노트에도 이 고침은 적혀 있지 않다.
 - [추론] 그래서 두 값은 Add-on Management 경로에선 손댈 필요가 없다. 레거시 `vcf package install` 경로는 이 템플릿을 타지 않으니, 클러스터 도메인을 바꾼 환경이라면 `clusterDomain` 을 values 에 직접 넣어야 한다.
 
 ### 2.2 hostNetwork 가 기본으로 켜져 있다
@@ -209,7 +216,7 @@ metadata:
   namespace: demo-ns
 spec:
   addonConfigDefinitionRef:
-    name: helm-controller.kubernetes.vmware.com.1.5.5---v4.02.00-vmware.3-vks.1
+    name: helm-controller.kubernetes.vmware.com.1.5.5---v4.02.00-vmware.4-vks.1   # 2026-12-19: vmware.3 → vmware.4 (3.8.0+20261118)
     namespace: vmware-system-vks-public
   clusterName: demo-cluster
   values:
@@ -340,7 +347,7 @@ kubectl -n apps get events --field-selector involvedObject.kind=HelmRelease | ta
 
 ### 3.4 클러스터 없이 values 영향 보기
 
-bundle 은 [10절](10-harbor.md)·[11절](11-istio.md)과 같은 방법으로 받는다. 저장소 `.imgpkg/images.yml` 에서 `helm-controller` 다이제스트(3.8.0+20261021 은 `sha256:49153228…`)를 찾아 익명으로 받는다. 차트가 없으니 `helm template` 없이 ytt 만 돌리면 된다.
+bundle 은 [10절](10-harbor.md)·[11절](11-istio.md)과 같은 방법으로 받는다. 저장소 `.imgpkg/images.yml` 에서 `helm-controller` 다이제스트(3.8.0+20261021 은 `sha256:49153228…`, 2026-12-19 추가: 3.8.0+20261118 은 `sha256:0f0419fe…`)를 찾아 익명으로 받는다. 차트가 없으니 `helm template` 없이 ytt 만 돌리면 된다.
 
 ```bash
 # bundle 을 받은 디렉터리에서
@@ -399,7 +406,7 @@ kubectl -n apps describe ehr podinfo-ext
 | NetworkPolicy | 없음 | 있음 |
 | source-controller 권한 | cluster-admin | `crd-controller` 수준 |
 | 튜닝 | 스키마에 있는 값만 | 패치로 플래그 자유롭게 |
-| 판 | helm-controller 1.5.5 | 최신 1.7.1 |
+| 판 | helm-controller 1.5.5 (Helm SDK 4.2.0) | 최신 ~~1.7.1~~ → 1.7.3 (Helm SDK 4.3.3, 2026-12-19 확인) |
 | 알림 | Kubernetes Event 뿐 (`Alert`·`Provider` 없음) | notification-controller |
 | 추가 CRD | `ExtendedHelmRelease` | 없음 |
 | 이미지 | `GODEBUG=fips140=only` | 업스트림 이미지 |
@@ -424,6 +431,8 @@ kubectl -n apps describe ehr podinfo-ext
 11. **한 릴리스에 HelmRelease 와 ExtendedHelmRelease 를 같이 만든다.** [근거] CRD 설명이 금지한다.
 12. **차트 장애를 벤더에 올린다.** [근거] 2.7 범위 밖이다.
 13. **애드온부터 지운다.** [추론] CRD 와 함께 `HelmRelease` 가 사라지는 동안 컨트롤러도 내려가면 finalizer 처리가 꼬일 수 있다. 시험하지는 못했다. `HelmRelease` 를 먼저 지워 차트를 내린 뒤 애드온을 지운다.
+14. **(2026-12-19 추가) `vmware.4` 로 올렸으니 12월 Helm 권고도 막혔다고 본다.** [근거] 권고 7건의 영향 범위는 Helm v4 `<= 4.3.2` 이고 `vmware.4` 는 4.2.0 을 싣는다. [추론] 백포트 공지가 없으니 고쳐지지 않았다고 보고 움직인다. 이 권고들은 대부분 차트를 받고 푸는 쪽(아카이브 항목 수·하위 차트 깊이·`values.schema.json` 의 `$ref`·저장소 응답 크기·의존 차트의 provenance)이고 나머지 둘은 CLI 자격 증명 전달과 차트 캐시 키 문제라, 차트를 가져오는 `OCIRepository`·`HelmRepository` 를 운영 팀이 검토한 저장소로 한정하는 것이 당장의 완화다. 업스트림 1.7.3 은 4.3.3 으로 올리면서 외부 문서를 `$ref` 하는 `values.schema.json` 을 거절하게 됐으니, VKS 가 4.3.3 이상으로 오르면 그런 차트가 설치에 실패한다. 아직 해당 없음, 4.3.3 이상으로 오르면 다시 대조.
+15. **(2026-12-19 추가) `vmware.3` 에서 Cluster CR 의 `clusterNetwork` 를 비워 둔 채 애드온을 넣는다.** [추론] 2.1 대로 `vmware.3` ACD 는 빠진 필드를 읽다 멈출 수 있다. `vmware.4` 를 쓰거나 Cluster CR 에 `serviceDomain`·`services.cidrBlocks` 를 적는다. 클러스터에서 확인하지는 않았다.
 
 ## 6. 확인 문제
 
@@ -438,7 +447,7 @@ kubectl -n apps describe ehr podinfo-ext
 
 2. `spec.serviceAccountName` 없이 만든 HelmRelease 는 컨트롤러 권한(cluster-admin)으로 적용되니, 차트에 ClusterRoleBinding 을 넣으면 클러스터 관리자가 될 수 있다. 업스트림 해법은 `--default-service-account` 인데, 패키지 스키마가 `additionalProperties: false` 라 이 플래그를 넣을 수 없다. 대신 생성 RBAC 를 플랫폼 관리자로 좁히거나, Gatekeeper 로 `serviceAccountName` 을 강제하고, `noCrossNamespaceRefs: true` 를 켠다. 대상에는 `ExtendedHelmRelease` 도 넣는다.
 
-3. 그 필드는 helm-controller v1.7.0 에서 들어왔고 VKS 3.8.0 은 v1.5.5 다. `OCIRepository` 를 따로 만들고 `spec.chartRef` 로 참조한다.
+3. 그 필드는 helm-controller v1.7.0 에서 들어왔고 VKS 3.8.0 은 v1.5.5 다(2026-12-19 기준 3.8.0+20261118 의 `vmware.4` 도 v1.5.5, 업스트림 최신은 v1.7.3). `OCIRepository` 를 따로 만들고 `spec.chartRef` 로 참조한다.
 
    ```yaml
    chartRef:
@@ -452,15 +461,19 @@ kubectl -n apps describe ehr podinfo-ext
 
 **Broadcom**
 
-- 9.1 VKS Add-ons Release Notes (Last Updated November 4, 2026): <https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-1/release-notes/vks-addons-release-notes.html>
+- 9.1 VKS Add-ons Release Notes (Last Updated November 4, 2026. 2026-12-19 다시 확인: Last Updated December 18, 2026, 최신 `3.8.0+20261118`): <https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-1/release-notes/vks-addons-release-notes.html>
 - Helm Controller Package Reference (9.0): <https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-0/managing-vsphere-kuberenetes-service-clusters-and-workloads/installing-standard-packages-on-tkg-service-clusters/standard-package-reference/helm-controller-package-reference(2).html>
 - Install Helm Controller (9.0): <https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-0/managing-vsphere-kuberenetes-service-clusters-and-workloads/installing-standard-packages-on-tkg-service-clusters/installing-standard-packages-on-tkg-cluster-using-tkr-for-vsphere-8-x/install-helm-controller(1).html>
-- 패키지 원본: `projects.packages.broadcom.com/vsphere/supervisor/vks-standard-packages/3.8.0-20261021/vks-addons:3.8.0-20261021` 의 `packages/helm-controller.kubernetes.vmware.com/` 와 bundle(다이제스트 `sha256:49153228…`), 익명 pull
+- 패키지 원본: `projects.packages.broadcom.com/vsphere/supervisor/vks-standard-packages/3.8.0-20261021/vks-addons:3.8.0-20261021` 의 `packages/helm-controller.kubernetes.vmware.com/` 와 bundle(다이제스트 `sha256:49153228…`, 2026-12-19 추가: 3.8.0-20261118 저장소의 `sha256:0f0419fe…`), 익명 pull
 
 **Flux**
 
 - HelmRelease spec v1.5.5: <https://github.com/fluxcd/helm-controller/blob/v1.5.5/docs/spec/v2/helmreleases.md>
-- helm-controller CHANGELOG: <https://github.com/fluxcd/helm-controller/blob/v1.7.1/CHANGELOG.md>
+- helm-controller CHANGELOG: ~~<https://github.com/fluxcd/helm-controller/blob/v1.7.1/CHANGELOG.md>~~ → <https://github.com/fluxcd/helm-controller/blob/v1.7.3/CHANGELOG.md> (2026-12-19 확인)
+- (2026-12-19 추가) source-controller CHANGELOG v1.10.3: <https://github.com/fluxcd/source-controller/blob/v1.10.3/CHANGELOG.md>
+- (2026-12-19 추가) Helm Security Advisories (GHSA-7jrj-346p-74mh 외 6건, 2026-12-06·07 공개): <https://github.com/helm/helm/security/advisories>
+- (2026-12-19 추가) Cluster API v1beta2 `cluster_types.go` (main, 2026-12-19 확인): <https://github.com/kubernetes-sigs/cluster-api/blob/main/api/core/v1beta2/cluster_types.go>
+- (2026-12-19 추가) Go `text/template` `missingkey` 옵션과 `and`: <https://pkg.go.dev/text/template>
 - helm-controller feature gate v1.5.5: <https://github.com/fluxcd/helm-controller/blob/v1.5.5/internal/features/features.go>
 - HelmRepository spec source-controller v1.8.5: <https://github.com/fluxcd/source-controller/blob/v1.8.5/docs/spec/v1/helmrepositories.md>
 - Flux 멀티 테넌시 설정: <https://fluxcd.io/flux/installation/configuration/multitenancy/>
