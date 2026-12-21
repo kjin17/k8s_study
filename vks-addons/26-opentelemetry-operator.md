@@ -125,7 +125,7 @@ flowchart TB
 
 [근거] 2026-12-18 갱신된 「Configure auto-instrumentation」은 이미지를 AddonConfig 기본값이나 `Instrumentation.spec.<언어>.image` 로 주는 것을 Before You Begin(전제 조건)에 적는다. 문서의 `Instrumentation` 예시에는 `image` 칸이 없다(AddonConfig 쪽을 쓰는 구성). [추론] 예시만 붙이고 AddonConfig 를 건너뛰면 위 경우가 된다.
 
-[추론] 이미지 없이 만든 `Instrumentation` 에는 웹훅이 그 기본값(`…:0.0.0`)을 `spec.<언어>.image` 에 써 넣는다(`internal/webhook/instrumentation_webhook.go` 71~72·177행). 나중에 AddonConfig 로 이미지를 주고 오퍼레이터가 다시 뜨면 자동 업그레이드가 이 값을 새 기본값으로 바꾼다. 단 **같은 ghcr 저장소로 판만** 주면 Java(2.0.0)·.NET(1.3.0) 은 `(0.0.0, 새 판]` 구간의 호환 안 되는 판에 걸려 바꾸기가 막히고 `status.upgradeBlockedVersions` 에 경고만 남는다(`internal/instrumentation/upgrade/upgrade.go` 112~173행, `unupgradable.go` 44~46·71~83행). 사내 레지스트리처럼 저장소가 다르면 막히지 않는다.
+[추론] 이미지 없이 만든 `Instrumentation` 에는 웹훅이 그 기본값(`…:0.0.0`)을 `spec.<언어>.image` 에 써 넣는다(`internal/webhook/instrumentation_webhook.go` 71~72·177행). 나중에 AddonConfig 로 이미지를 주고 오퍼레이터가 다시 뜨면 자동 업그레이드가 이 값을 새 기본값으로 바꾼다. 단 **같은 ghcr 저장소로 판만** 주면 Java(2.0.0)·.NET(1.3.0) 은 `(0.0.0, 새 판]` 구간의 호환 안 되는 판에 걸려 바꾸기가 막히고 `status.upgradeBlockedVersions` 에 경고만 남는다(`internal/instrumentation/upgrade/upgrade.go` 112~173행, `internal/version/unupgradable.go` 44~46·71~83행). 사내 레지스트리처럼 저장소가 다르면 막히지 않는다.
 
 **언어별 기본 켜짐** — [근거] 오퍼레이터 기본값은 Java·Node.js·Python·.NET·Apache HTTPD·멀티 계측이 `true`, Go·Nginx 가 `false` 다(`config.go` 188~195행). 차트는 Go 만 `manager.autoInstrumentation.go.enabled` 로 켜는 길을 주고, Nginx 는 값 키가 없다. 끄고 켜는 플래그 이름은 `--enable-nginx-instrumentation`·`--enable-go-instrumentation` 이다(`internal/config/cli.go` 33·35행). `manager.extraArgs: ["--enable-nginx-instrumentation=true"]` 로 렌더링하면 Deployment 인자에 그 줄이 들어간다(helm v4.3.2, rc=0).
 [근거] 레퍼런스 문서는 Go 계측을 「기본으로 꺼져 있고, Pod 에 특권 사이드카를 넣어 보안 위험이라 권하지 않는다」고 적는다.
@@ -152,7 +152,7 @@ flowchart TB
 [근거] CRD 4개는 `crds.create: true` 로 `templates/` 에서 렌더링되고, `helm.sh/resource-policy: keep` 어노테이션은 렌더링 결과 어디에도 없다.
 [추론] helm 은 `crds/` 디렉터리가 아닌 템플릿 CRD 를 릴리스 자원으로 다루므로, 애드온을 지우면 CRD 가 지워지고 그 CRD 의 `OpenTelemetryCollector`·`Instrumentation` 자원도 함께 사라진다. 판 바꾸기는 지웠다 다시 까는 대신 `AddonInstall` 의 `releaseFilter` 로 한다(24·25절과 같은 결론).
 
-[추론] 직접 설치한 업스트림 오퍼레이터에서 이 애드온으로 갈아탈 때 `OpenTelemetryCollector` 를 상태째 넘기면 조심한다. VKS 빌드는 자기 Collector 판을 `0.0.0` 으로 알고(2.4 의 `-X` 누락), `status.version` 에 `0.1xx.0` 이 남은 Collector 는 upgrade 분기에서 고칠 것 없이 1초 재큐만 돌며 본 조정(매니페스트 반영)에 못 갈 수 있다(`pkg/collector/upgrade/upgrade.go` 44~51·102~116행, `opentelemetrycollector_controller.go` 319~325행). 상태 값은 비었을 때만 채워지므로 스스로 풀리지 않는다. 새로 만드는 Collector 는 해당 없다. 코드 읽기로만 본 것이니 넘기기 전에 시험 클러스터에서 조정 로그를 확인한다.
+[추론] 직접 설치한 업스트림 오퍼레이터에서 이 애드온으로 갈아탈 때 `OpenTelemetryCollector` 를 상태째 넘기면 조심한다. VKS 빌드는 자기 Collector 판을 `0.0.0` 으로 알고(2.4 의 `-X` 누락), `status.version` 에 `0.1xx.0` 이 남은 Collector 는 upgrade 분기에서 고칠 것 없이 1초 재큐만 돌며 본 조정(매니페스트 반영)에 못 갈 수 있다(`pkg/collector/upgrade/upgrade.go` 44~51·102~116행, `internal/controllers/opentelemetrycollector_controller.go` 319~325행). 상태 값은 비었을 때만 채워지므로 스스로 풀리지 않는다. 새로 만드는 Collector 는 해당 없다. 코드 읽기로만 본 것이니 넘기기 전에 시험 클러스터에서 조정 로그를 확인한다.
 
 ---
 
