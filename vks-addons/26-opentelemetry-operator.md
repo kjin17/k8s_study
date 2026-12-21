@@ -117,9 +117,15 @@ flowchart TB
 
 [근거] 레퍼런스 문서는 「이 애드온은 기본 계측 이미지를 주지 않는다. 오퍼레이터 전체 기본값(`AddonConfig` 의 `manager.autoInstrumentationImage.<언어>`)이나 자원별 `Instrumentation.spec.<언어>.image` 로 맞는 이미지를 넣어라. 자원별 값이 이긴다」고 적는다. 언어 키는 `java`·`nodejs`·`python`·`dotnet`·`go`·`apacheHttpd`·`nginx` 다. (add-on reference, Image Settings)
 
-[근거] 차트는 `repository` 와 `tag` 가 **둘 다** 있을 때만 `--auto-instrumentation-<언어>-image` 플래그를 넘긴다(`deployment.yaml` 82~104행). 플래그가 없으면 오퍼레이터 v0.158.0 의 기본값이 쓰인다. 그 기본값은 `ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-java:<판>` 꼴이다(`internal/config/config.go` 206~209행). 판은 `versions.txt` 의 `autoinstrumentation-java=2.30.0`, `nodejs=0.78.0`, `python=0.64b0`, `dotnet=1.16.0`, `apache-httpd=1.0.4`, `nginx=1.0.4` 다.
+[근거] 차트는 `repository` 와 `tag` 가 **둘 다** 있을 때만 `--auto-instrumentation-<언어>-image` 플래그를 넘긴다(`deployment.yaml` 82~104행). 플래그가 없으면 오퍼레이터 v0.158.0 의 기본값이 쓰인다. 그 기본값은 `ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-java:<판>` 꼴이다(`internal/config/config.go` 206~209행). 업스트림 공식 빌드라면 판은 `versions.txt` 의 `autoinstrumentation-java=2.30.0`, `nodejs=0.78.0`, `python=0.64b0`, `dotnet=1.16.0`, `apache-httpd=1.0.4`, `nginx=1.0.4` 다.
 
-[추론] 「기본 이미지를 주지 않는다」는 말은 「계측이 꺼져 있다」가 아니라 「VKS 레지스트리에 계측 이미지가 없고, 비워 두면 업스트림 ghcr.io 로 간다」는 뜻으로 읽어야 한다. 인터넷이 막힌 클러스터에선 주입된 init 컨테이너가 `ImagePullBackOff` 로 멈춘다. 한쪽만 적어도(예: `repository` 만) 플래그가 안 넘어가니 같은 일이 난다.
+[근거] 그런데 이 판들은 빌드 때 `-X` 링커 플래그로 `internal/version` 변수에 들어간다. VKS 이미지의 `manager` 바이너리에는 `0.158.0`·`0.64b0`·`0.78.0` 문자열이 하나도 없고, `2.30.0`·`1.16.0`·`1.0.4` 도 업스트림 ghcr v0.158.0 바이너리보다 한 줄씩 적다(두 바이너리 `grep -ac` 대조, 2026-12-20). 업스트림 `internal/version/main.go` 는 변수가 비면 판 대신 `"0.0.0"` 을 돌려준다(83~161행). ghcr.io 에는 `autoinstrumentation-java:0.0.0`·`autoinstrumentation-dotnet:0.0.0` 태그가 없다(매니페스트 조회 404, 2026-12-21).
+
+[추론] 그래서 VKS 빌드의 기본 계측 이미지는 `…/autoinstrumentation-java:2.30.0` 이 아니라 `…/autoinstrumentation-java:0.0.0` 이 될 것으로 보인다(실행해 확인하지는 않았다). 「기본 이미지를 주지 않는다」는 말은 「계측이 꺼져 있다」가 아니라 「비워 두면 없는 태그를 가리킨다」는 뜻으로 읽어야 한다. 인터넷이 막힌 클러스터는 물론, **인터넷이 되는 클러스터에서도** 주입된 init 컨테이너가 `ImagePullBackOff` 로 멈출 것이다. 한쪽만 적어도(예: `repository` 만) 플래그가 안 넘어가니 같은 일이 난다.
+
+[근거] 2026-12-18 갱신된 「Configure auto-instrumentation」은 이미지를 AddonConfig 기본값이나 `Instrumentation.spec.<언어>.image` 로 주는 것을 Before You Begin(전제 조건)에 적는다. 문서의 `Instrumentation` 예시에는 `image` 칸이 없다(AddonConfig 쪽을 쓰는 구성). [추론] 예시만 붙이고 AddonConfig 를 건너뛰면 위 경우가 된다.
+
+[추론] 이미지 없이 만든 `Instrumentation` 에는 웹훅이 그 기본값(`…:0.0.0`)을 `spec.<언어>.image` 에 써 넣는다(`internal/webhook/instrumentation_webhook.go` 71~72·177행). 나중에 AddonConfig 로 이미지를 주고 오퍼레이터가 다시 뜨면 자동 업그레이드가 이 값을 새 기본값으로 바꾼다. 단 **같은 ghcr 저장소로 판만** 주면 Java(2.0.0)·.NET(1.3.0) 은 `(0.0.0, 새 판]` 구간의 호환 안 되는 판에 걸려 바꾸기가 막히고 `status.upgradeBlockedVersions` 에 경고만 남는다(`internal/instrumentation/upgrade/upgrade.go` 112~173행, `unupgradable.go` 44~46·71~83행). 사내 레지스트리처럼 저장소가 다르면 막히지 않는다.
 
 **언어별 기본 켜짐** — [근거] 오퍼레이터 기본값은 Java·Node.js·Python·.NET·Apache HTTPD·멀티 계측이 `true`, Go·Nginx 가 `false` 다(`config.go` 188~195행). 차트는 Go 만 `manager.autoInstrumentation.go.enabled` 로 켜는 길을 주고, Nginx 는 값 키가 없다. 끄고 켜는 플래그 이름은 `--enable-nginx-instrumentation`·`--enable-go-instrumentation` 이다(`internal/config/cli.go` 33·35행). `manager.extraArgs: ["--enable-nginx-instrumentation=true"]` 로 렌더링하면 Deployment 인자에 그 줄이 들어간다(helm v4.3.2, rc=0).
 [근거] 레퍼런스 문서는 Go 계측을 「기본으로 꺼져 있고, Pod 에 특권 사이드카를 넣어 보안 위험이라 권하지 않는다」고 적는다.
@@ -145,6 +151,8 @@ flowchart TB
 
 [근거] CRD 4개는 `crds.create: true` 로 `templates/` 에서 렌더링되고, `helm.sh/resource-policy: keep` 어노테이션은 렌더링 결과 어디에도 없다.
 [추론] helm 은 `crds/` 디렉터리가 아닌 템플릿 CRD 를 릴리스 자원으로 다루므로, 애드온을 지우면 CRD 가 지워지고 그 CRD 의 `OpenTelemetryCollector`·`Instrumentation` 자원도 함께 사라진다. 판 바꾸기는 지웠다 다시 까는 대신 `AddonInstall` 의 `releaseFilter` 로 한다(24·25절과 같은 결론).
+
+[추론] 직접 설치한 업스트림 오퍼레이터에서 이 애드온으로 갈아탈 때 `OpenTelemetryCollector` 를 상태째 넘기면 조심한다. VKS 빌드는 자기 Collector 판을 `0.0.0` 으로 알고(2.4 의 `-X` 누락), `status.version` 에 `0.1xx.0` 이 남은 Collector 는 upgrade 분기에서 고칠 것 없이 1초 재큐만 돌며 본 조정(매니페스트 반영)에 못 갈 수 있다(`pkg/collector/upgrade/upgrade.go` 44~51·102~116행, `opentelemetrycollector_controller.go` 319~325행). 상태 값은 비었을 때만 채워지므로 스스로 풀리지 않는다. 새로 만드는 Collector 는 해당 없다. 코드 읽기로만 본 것이니 넘기기 전에 시험 클러스터에서 조정 로그를 확인한다.
 
 ---
 
@@ -383,7 +391,7 @@ kubectl --context=<workload-cluster> get mutatingwebhookconfiguration -o yaml | 
 
 ## 6. 흔한 실수
 
-1. **사설망 클러스터에서 계측 이미지를 비워 둔다.** [근거] VKS 는 계측 이미지를 주지 않고 오퍼레이터 기본은 ghcr.io 다(2.4). [추론] 주입된 Pod 가 `ImagePullBackOff` 로 멈춘다. AddonConfig 나 `Instrumentation.spec.<언어>.image` 로 사내 레지스트리 이미지를 준다.
+1. **계측 이미지를 비워 둔다(인터넷이 되는 클러스터도).** [근거] VKS 는 계측 이미지를 주지 않고, 문서는 이미지 지정을 전제 조건으로 둔다(2.4). [추론] VKS 빌드의 기본 태그는 ghcr.io 에 없는 `0.0.0` 이 될 것으로 보여, 주입된 Pod 가 `ImagePullBackOff` 로 멈춘다. AddonConfig 나 `Instrumentation.spec.<언어>.image` 로 이미지를 준다.
 2. **`repository` 만 적고 `tag` 를 빠뜨린다.** [근거] 차트는 둘 다 있을 때만 플래그를 넘긴다(`deployment.yaml` 82~104행). 하나만 적으면 값이 없는 것과 같다.
 3. **오퍼레이터가 내려간 동안 배포하고 계측이 붙었다고 믿는다.** [근거] `mpod.kb.io` 는 `failurePolicy: Ignore` 다(2.5). [추론] 그 사이 뜬 Pod 는 계측 없이 남는다. 4.3 의 init 컨테이너 확인을 배포 점검에 넣는다.
 4. **어노테이션을 Deployment `metadata` 에 단다.** [근거] 주입은 Pod 생성 때 Pod 어노테이션을 본다(설치 문서 「Instrument the Application Pod」). Pod 템플릿에 달고 롤아웃한다.
@@ -392,6 +400,8 @@ kubectl --context=<workload-cluster> get mutatingwebhookconfiguration -o yaml | 
 7. **filelog·hostmetrics 예시를 기본 네임스페이스에 그대로 넣는다.** [근거] `hostPath` 를 쓰므로 문서가 직접 `enforce: privileged` 라벨을 요구한다(2.5). 기본 restricted 네임스페이스에선 DaemonSet Pod 가 거부된다.
 8. **Go·Nginx 계측이 기본으로 될 거라 본다.** [근거] 둘 다 오퍼레이터 기본 `false` 다. Nginx 는 `manager.extraArgs` 로 켜야 하고, Go 는 특권 사이드카라 문서가 권하지 않는다(2.4).
 9. **애드온을 지웠다 다시 깔아 판을 바꾼다.** [추론] CRD 가 템플릿 소유라 Collector·Instrumentation 자원이 모두 사라진다(2.6). `releaseFilter` 로 바꾼다.
+10. **이미지 없이 만든 Instrumentation 을 두고, 나중에 같은 ghcr 저장소로 판만 준다.** [추론] CR 에 `…:0.0.0` 이 박힌 뒤라 Java·.NET 은 자동 교체가 막히고 경고만 남는다(2.4). `Instrumentation.spec.<언어>.image` 를 직접 고치거나 다시 만든다.
+11. **업스트림 오퍼레이터가 만든 Collector 를 상태째 넘긴다.** [추론] `status.version` 때문에 재큐만 돌고 설정 변경이 반영되지 않을 수 있다(2.6). 시험 클러스터에서 먼저 확인한다.
 
 ---
 
@@ -403,7 +413,7 @@ kubectl --context=<workload-cluster> get mutatingwebhookconfiguration -o yaml | 
 
 <details><summary>답</summary>
 
-1. 계측 이미지를 안 줬으니 차트가 `--auto-instrumentation-java-image` 플래그를 넘기지 않았고, 오퍼레이터 기본값 `ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-java:2.30.0` 이 init 컨테이너에 들어가 이미지를 못 받는다. Supervisor 의 `AddonConfig <cluster-name>-otel-operator` 에 `helmValues.manager.autoInstrumentationImage.java.repository` 와 `tag` 를 **둘 다** 넣거나, `Instrumentation.spec.java.image` 에 사내 이미지 전체 주소를 넣는다. 그 뒤 앱을 다시 롤아웃한다.
+1. 계측 이미지를 안 줬으니 차트가 `--auto-instrumentation-java-image` 플래그를 넘기지 않았고, 오퍼레이터 기본값이 init 컨테이너에 들어가 이미지를 못 받는다. VKS 빌드에선 그 기본값이 `ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-java:0.0.0` 이 될 것으로 보이고(추론, 2.4), 그 태그는 ghcr.io 에도 없어 인터넷이 되는 클러스터에서도 같은 일이 난다. Supervisor 의 `AddonConfig <cluster-name>-otel-operator` 에 `helmValues.manager.autoInstrumentationImage.java.repository` 와 `tag` 를 **둘 다** 넣거나, `Instrumentation.spec.java.image` 에 사내 이미지 전체 주소를 넣는다. 그 뒤 앱을 다시 롤아웃한다.
 2. Pod 주입 웹훅 `mpod.kb.io` 가 `failurePolicy: Ignore` 라, 오퍼레이터가 응답하지 않으면 API 서버가 주입 없이 Pod 를 통과시킨다. 앱 Pod 의 `spec.initContainers` 에 계측 init 컨테이너가 있는지 보면 찾을 수 있고, 오퍼레이터가 돌아온 뒤 그 앱을 다시 롤아웃하면 붙는다.
 3. VKS 기본 PSA 가 비시스템 네임스페이스에 restricted 를 걸고, `filelog` 예시는 `/var/log/pods` `hostPath` 와 root 실행을 쓰므로 거부된다. 문서대로 그 네임스페이스에 `pod-security.kubernetes.io/enforce: privileged` 라벨을 달고, Policy Bundle 이 Deny 모드면 그 네임스페이스를 면제 목록에도 넣는다.
 
@@ -429,9 +439,13 @@ Broadcom TechDocs (모두 Last Updated November 25, 2026):
 - 오퍼레이터 v0.158.0 기본 설정: <https://github.com/open-telemetry/opentelemetry-operator/blob/v0.158.0/internal/config/config.go>
 - 오퍼레이터 v0.158.0 플래그: <https://github.com/open-telemetry/opentelemetry-operator/blob/v0.158.0/internal/config/cli.go>
 - 오퍼레이터 v0.158.0 판 목록: <https://github.com/open-telemetry/opentelemetry-operator/blob/v0.158.0/versions.txt>
+- 오퍼레이터 v0.158.0 판 변수(비면 0.0.0): <https://github.com/open-telemetry/opentelemetry-operator/blob/v0.158.0/internal/version/main.go>
+- 오퍼레이터 v0.158.0 계측 이미지 자동 업그레이드·차단 판: <https://github.com/open-telemetry/opentelemetry-operator/blob/v0.158.0/internal/instrumentation/upgrade/upgrade.go>
+- 오퍼레이터 v0.158.0 Collector 업그레이드 분기: <https://github.com/open-telemetry/opentelemetry-operator/blob/v0.158.0/pkg/collector/upgrade/upgrade.go>
 - Kubernetes Admission Controllers(변형 뒤 검증 순서): <https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/>
 
 렌더링에 쓴 것:
 
 - 차트: `projects.packages.broadcom.com/vsphere/supervisor/vks-standard-packages/3.8.0-20261118/vks-addons-helm/otel-operator` `0.122.0+vmware.1-vks.1`, 업스트림 `open-telemetry/opentelemetry-operator` 0.122.0
 - 도구: helm v4.3.2
+- 2026-12-20·21 덧붙임(2.4·2.6·6절 10·11번·7절 답 1): VKS `otel-operator` 이미지 `manager` 와 업스트림 ghcr v0.158.0 `manager` 의 판 문자열 대조, ghcr 매니페스트 조회, 위 업스트림 코드 읽기. Configure auto-instrumentation·add-on reference 는 Last Updated December 18, 2026 판으로 다시 읽음. 실행(클러스터 주입·업그레이드) 확인은 하지 않았다.
