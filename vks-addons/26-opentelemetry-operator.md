@@ -10,7 +10,7 @@ OpenTelemetry Operator 는 `OpenTelemetryCollector`·`Instrumentation`·`TargetA
 
 1. **애드온은 오퍼레이터·CRD·웹훅만 깐다.** Collector 도, 저장소도, 화면도 없다. `OpenTelemetryCollector` 는 사용자가 만든다(1절, 4.2).
 2. **cert-manager 와 helm-controller 가 먼저 있어야 한다.** 차트가 웹훅 인증서용 `Issuer`·`Certificate` 를 렌더링한다(2.2).
-3. **계측 이미지를 비워 두면 업스트림 ghcr.io 이미지로 떨어진다.** VKS 는 계측 이미지를 주지 않고, 오퍼레이터 소스의 기본값은 `ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-*` 다. 사설망 클러스터에선 주입된 Pod 가 이미지를 못 받는다(2.4, 6절 1번).
+3. **계측 이미지를 비워 두면 업스트림 ghcr.io 이미지로 떨어진다.** VKS 는 계측 이미지를 주지 않고, 오퍼레이터 소스의 기본값은 `ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-*` 다. VKS 빌드는 판 변수가 비어 그 태그가 ghcr.io 에 없는 `0.0.0` 이 될 것으로 보여, 인터넷이 되는 클러스터에서도 주입된 Pod 가 이미지를 못 받는다(추론, 2.4, 6절 1번).
 4. **Pod 주입 웹훅은 `failurePolicy: Ignore` 다.** 오퍼레이터가 죽어 있으면 Pod 는 계측 없이 조용히 뜬다(2.5, 6절 3번).
 5. **values 오타는 이번엔 조용히 넘어가지 않는다.** 25절 Tekton 과 달리 차트에 `values.schema.json` 이 있고 맨 위가 `additionalProperties: false` 라 helm 렌더링이 실패한다(2.3, 6절 6번).
 6. **애드온 삭제는 Collector·Instrumentation 자원까지 지운다.** CRD 가 차트 템플릿 안에 있다(2.6).
@@ -379,7 +379,7 @@ kubectl --context=<workload-cluster> get mutatingwebhookconfiguration -o yaml | 
 | 설치 주체 | 사용자 `helm install` | Supervisor AddonInstall → helm-controller |
 | 이미지 | ghcr.io, 태그 | VKS 레지스트리, 다이제스트 고정, `global.imageRegistry` 는 시스템 몫 |
 | Target Allocator 이미지 | 플래그 없음(오퍼레이터 기본 ghcr.io) | VKS 이미지로 플래그 고정 |
-| 계측 이미지 | 오퍼레이터 기본 ghcr.io | 같음. VKS 는 대신 주지 않는다 |
+| 계측 이미지 | 오퍼레이터 기본 ghcr.io | 같은 ghcr.io 저장소지만 태그가 `0.0.0` 이 될 것으로 보임(추론, 2.4). VKS 는 대신 주지 않는다 |
 | 오퍼레이터 requests | 없음 | 50m·64Mi·50Mi |
 | PriorityClass | 없음 | `vmware-system-observability`(1.34 이상) |
 | 네임스페이스 LimitRange | 없음 | 100m·128Mi 기본 요청 |
