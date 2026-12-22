@@ -6,7 +6,7 @@
 
 ### 최신화 점검 2026-12-22: Kubernetes 1.38.0 (2026-12-16), 1.37.1~1.37.4 패치
 
-본문은 Kubernetes 1.37 기준 그대로 두고, 그 뒤 판에서 바뀐 것만 적는다. DRA Driver for NVIDIA GPUs(v0.5.1)·GPU Operator(v26.7.3)·dra-example-driver(v0.5.0)는 10-14 이후 새 정식 릴리스가 없다(2026-12-22 확인). 아래는 `CHANGELOG/CHANGELOG-1.38.md`·`CHANGELOG-1.37.md`, 태그 v1.37.4·v1.38.0의 `pkg/features/kube_features.go`, kubernetes/website `main`의 기능 게이트 문서를 맞대 본 결과다.
+본문은 Kubernetes 1.37 기준 그대로 두고, 그 뒤 판에서 바뀐 것만 적는다. DRA Driver for NVIDIA GPUs(v0.5.1)·dra-example-driver(v0.5.0)는 10-14 이후 새 정식 릴리스가 없고, GPU Operator는 v26.7.3(11-17, 02절 점검에서 다룸) 뒤로 새 판이 없다(2026-12-22 확인). 아래는 `CHANGELOG/CHANGELOG-1.38.md`·`CHANGELOG-1.37.md`, 태그 v1.37.4·v1.38.0의 `pkg/features/kube_features.go`, kubernetes/website `main`의 기능 게이트 문서를 맞대 본 결과다.
 
 - **[근거]** 1.3 표의 단계가 1.38에서 이렇게 바뀌었다. `DRAConsumableCapacity` GA(켜짐, 잠금은 1.39 예정), `DRAPartitionableDevices` GA(켜짐·잠금), `DRADeviceBindingConditions` GA(켜짐), `DRAListTypeAttributes` beta(**켜짐**). `DRAWorkloadResourceClaims`는 1.38에서도 beta·꺼짐 그대로고 `DRADerivedAttributes`도 alpha 그대로다. 출처: v1.38.0 `pkg/features/kube_features.go`, CHANGELOG-1.38 "Changes by Kind" — <https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.38.md> (2026-12-22 확인)
 - **[근거]** `DRADeviceTaints`·`DRADeviceTaintRules`는 1.37에서 GA가 됐지만 **잠기지는 않았고**(v1.37.4 소스 `LockToDefault: false`, 주석 "LockToDefault: true in 1.38"), 1.38에서 잠겼다. 1.38 변경 기록은 이것을 ACTION REQUIRED로 적고, 업그레이드 전에 이 두 게이트를 `false`로 둔 `--feature-gates` 항목을 지우라고 한다. 두 게이트는 1.41에서 없앨 예정이다. 반면 website 기능 게이트 문서의 `stages`는 둘 다 "1.37부터 stable·locked"로 적혀 있어 소스와 어긋난다. 출처: v1.37.4·v1.38.0 `kube_features.go`, CHANGELOG-1.38 #140256, website `feature-gates/DRADeviceTaints.md`·`DRADeviceTaintRules.md` (2026-12-22 확인)
