@@ -49,7 +49,7 @@ flowchart TB
 | 3.8.0+20261021 | `1.20.1+vmware.1-vks.1` | 1.37, 1.36, 1.35 |
 | **3.8.0+20261118** | **`1.20.1+vmware.4-vks.1`** | **1.37, 1.36, 1.35** |
 
-- [근거] 위 표는 9.1 릴리스 노트의 판별 「Supported VKr Versions」 표에서 Cilium 줄만 뽑은 것이다. 3.7.0 이후 표에서 Cilium 의 지원 등급은 **Ecosystem** 이다. (9.1 VKS Add-ons Release Notes, 2026-11-11 확인)
+- [근거] 위 표는 9.1 릴리스 노트의 판별 「Supported VKr Versions」 표에서 Cilium 줄만 뽑은 것이다. 3.7.0 이후 표에서 Cilium 의 지원 등급은 **Ecosystem** 이다. (9.1 VKS Add-ons Release Notes, 2026-11-11 확인, 3.8.0+20261118 줄은 2026-12-25 확인)
 - [근거] 3.8.0+20261021 의 `1.20.1+vmware.1-vks.1` 은 취약점 대응 의존성·베이스 이미지 갱신, Go Native FIPS 빌드이고 업그레이드 경로는 「1.19.x 에서 smooth upgrade」다. (같은 출처)
 - [근거] (2026-12-25 추가) 3.8.0+20261118 의 Cilium 항목은 「Upstream Release Notes」 링크 하나뿐이다. What's New 설명도 업그레이드 경로도 없고, 링크는 개별 판이 아니라 GitHub `cilium/cilium` 의 releases 목록을 가리킨다. 등급은 그대로 Ecosystem 이다. (9.1 VKS Add-ons Release Notes, 2026-12-25 확인)
 - [추론] (2026-12-25 추가) 릴리스 노트만 보면 다시 구운 판처럼 보이지만, 패키지 원본을 비교하면 **AddonConfig 로 고를 수 있는 값이 다섯 개 늘었다**(2.3 의 새 표). 이 다섯 값은 릴리스 노트에도 「Cilium CNI Add-On for VKS 3.7 and later」 문서(Last Updated December 11, 2026)에도 나오지 않는다.
@@ -119,9 +119,9 @@ flowchart TB
 | `tunnelPort` | 1~65535 | 안 주면 vxlan 8472, geneve 6081. `native` 와 같이 못 쓴다 |
 
 - [근거] `tunnelPort` 의 설명은 「On NSX-prepared ESXi hosts affected by the VMXNET3 VXLAN offload issue, use a non-default port such as 8223 or tunnelProtocol: geneve」라고 적는다. `routingMode` 의 설명은 도는 클러스터에서 바꾸면 모든 Cilium 에이전트가 다시 뜰 때까지 노드 간 Pod 통신이 끊긴다고 적는다. (같은 정의)
-- [근거] 잘못된 조합은 Supervisor 쪽 템플릿의 `fail` 이 막는다. 템플릿만 떼어 helm v4.3.2 로 돌리면 다음 문구가 나온다(Cluster 값은 흉내 낸 것, 2026-12-25).
+- [근거] 잘못된 조합을 막는 `fail` 은 **Supervisor 쪽 출력(`supervisorNamespaceOutput`)의 템플릿에만** 있다. `targetClusterOutput` 템플릿에는 조합 검사가 없다. Supervisor 쪽 템플릿만 떼어 helm v4.3.2 로 돌리면 다음 문구가 나온다(Cluster 값은 kube-proxy 를 끈 것으로 흉내 냈다, 2026-12-25).
 
-| 준 값 | 결과 |
+| 준 값 | Supervisor 쪽 템플릿의 결과 |
 |---|---|
 | `routingMode: native` 만 | `routingMode: native requires nativeRoutingCIDRFromClusterPool: true` |
 | `autoDirectNodeRoutes: true` 만 | `autoDirectNodeRoutes requires routingMode: native` |
@@ -129,8 +129,10 @@ flowchart TB
 | `native` 인데 IPv4 Pod CIDR 이 둘 | `routingMode: native requires exactly one pod CIDR per IP family in spec.clusterNetwork.pods.cidrBlocks` |
 | `native` + `nativeRoutingCIDRFromClusterPool: true`, `autoDirectNodeRoutes` 없음 | **통과** |
 
-- [추론] 마지막 줄이 함정이다. 검증은 통과하지만, 노드 사이 망이 Pod CIDR 을 라우팅하지 않으면 스키마 설명대로 노드 간 통신이 안 된다. `native` 를 고를 땐 `autoDirectNodeRoutes: true` 를 같이 줄지, 망에서 라우팅할지를 먼저 정한다.
+- [추론] 마지막 줄이 함정이다. 이 조합은 Supervisor 쪽 검사도 통과하지만, 노드 사이 망이 Pod CIDR 을 라우팅하지 않으면 스키마 설명대로 노드 간 통신이 안 된다. `native` 를 고를 땐 `autoDirectNodeRoutes: true` 를 같이 줄지, 망에서 라우팅할지를 먼저 정한다.
 - [근거] 이 다섯 값은 `supervisorNamespaceOutput`·`targetClusterOutput` 양쪽에 들어간다. (같은 정의) [추론] 그래서 L7·Ingress 와 달리 kube-proxy 를 켠 클러스터에서도 쓸 수 있다.
+- [추론] **kube-proxy 를 켠 클러스터에서는 위 표의 조합이 막힌다고 기대하지 않는다.** 2.2 의 추론대로 클러스터 쪽 출력이 쓰인다면, 그 템플릿에는 검사가 없어 잘못된 조합이 그대로 값 Secret 에 들어간다. 이때 Supervisor 쪽 템플릿도 같이 평가돼 걸러지는지는 공개 자료로 확인하지 못했다.
+- [근거] 그 뒤 단계인 차트도 `routingMode: native` 만 준 값을 막지 않는다. helm v4.3.2 로 렌더링하면 오류 없이 `routing-mode: "native"` 와 `enable-ipv4-masquerade: "true"` 가 나오고 `ipv4-native-routing-cidr` 는 없다(2026-12-25). 업스트림 v1.20.1 의 에이전트 설정 검사는 이 구성(IPv4 켬, masquerade 켬, ip-masq-agent 끔, 터널 아님, ENI·AlibabaCloud IPAM 아님)에서 native routing CIDR 이 없으면 `native routing cidr must be configured with option …` 오류를 낸다. (`pkg/option/config.go`) [추론] 그래서 이 조합은 설치 단계가 아니라 에이전트가 뜰 때 실패할 것으로 본다. 켠 경로에서는 `native` 를 줄 때 `nativeRoutingCIDRFromClusterPool: true` 가 있는지 사람이 먼저 본다.
 
 ### 2.4 Add-on 경로: 클러스터를 만들기 전에 할 일
 
@@ -367,7 +369,8 @@ kubectl -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg status --bri
 9. **Cilium 클러스터에 Istio 애드온을 바로 깐다.** [근거] 3.6.0+20260320 의 알려진 문제는 「Istio 애드온은 Cilium CNI 클러스터와 호환되지 않아 설치가 실패한다」였다. [추론] 3.7.0 이후 판의 알려진 문제 목록에는 이 항목이 없지만 해결됐다는 문장도 찾지 못했다. 자세한 건 [11절](11-istio.md) 5장 4번.
 10. **NSX 로 준비된 ESXi 에서 기본 터널 포트(8472)를 그대로 쓴다.** (2026-12-25 추가) [근거] Cilium 1.20 문서는 옛 ESXi 7 이나 NSX-T 3.x/4.x 에서 VXLAN 으로 깔면 노드 간 Pod 통신이 ICMP 만 되고 나머지는 실패할 수 있다고 적고, 원인을 VMXNET3 드라이버의 VXLAN 오프로드 버그로 들며 `tunnelPort: 8223` 이나 `tunnelProtocol: geneve` 를 권한다. VKS 의 `tunnelPort` 설명도 같은 말을 한다(2.3). [추론] ping 은 되는데 노드가 다른 Pod 사이 HTTP 만 멈추면 이쪽부터 본다. `1.20.1+vmware.1` 의 AddonConfig 에는 이 키가 없으므로 `vmware.4` 로 올린 뒤 바꾼다.
 11. **터널 포트만 바꾸고 방화벽 규칙은 8472 로 둔다.** (2026-12-25 추가) [추론] 노드 방화벽은 Cluster 의 `node.firewall.inboundRules` 에 적은 포트를 연다. AddonConfig 와 따로 움직이므로, 포트를 바꾸면 컨트롤 플레인과 모든 `machineDeployments` 의 규칙을 같이 고친다(2.4). 도는 클러스터에서는 에이전트가 다시 뜨는 동안 노드 간 통신이 끊길 수 있으니 새 포트를 먼저 열고 값을 바꾼다.
-12. **판 꼬리(`vmware.N`)가 올랐으니 업스트림 패치도 들어왔다고 본다.** (2026-12-25 추가) [추론] `vmware.4` 는 업스트림 1.20.1 그대로이고, 업스트림이 v1.20.2 에서 고친 GHSA-p5q6-g354-mxrg 는 들어 있지 않은 것으로 보인다(2.6). 취약점 스캐너 결과를 볼 때는 `vmware.N` 이 아니라 앞의 업스트림 판으로 대조한다.
+12. **kube-proxy 를 켠 클러스터에서 라우팅·터널 값의 조합 검사를 믿는다.** (2026-12-25 추가) [근거] 조합을 막는 `fail` 은 Supervisor 쪽 템플릿에만 있다(2.3). [추론] 켠 경로에서는 `routingMode: native` 만 주어도 걸러지지 않고 에이전트가 뜰 때 실패할 수 있다.
+13. **판 꼬리(`vmware.N`)가 올랐으니 업스트림 패치도 들어왔다고 본다.** (2026-12-25 추가) [추론] `vmware.4` 는 업스트림 1.20.1 그대로이고, 업스트림이 v1.20.2 에서 고친 GHSA-p5q6-g354-mxrg 는 들어 있지 않은 것으로 보인다(2.6). 취약점 스캐너 결과를 볼 때는 `vmware.N` 이 아니라 앞의 업스트림 판으로 대조한다.
 
 ## 6. 확인 문제
 
@@ -386,14 +389,14 @@ kubectl -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg status --bri
 
 ## 7. 출처 (따로 적지 않으면 2026-11-11 확인)
 
-- VKS Add-ons Release Notes (9.1, Last Updated November 11, 2026): <https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-1/release-notes/vks-addons-release-notes.html> (가장 높은 판 ~~3.8.0+20261021~~ → 3.8.0+20261118, Last Updated December 18, 2026, 2026-12-25 확인)
+- VKS Add-ons Release Notes (9.1, Last Updated ~~November 11, 2026~~ → December 18, 2026, 2026-12-25 확인): <https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-1/release-notes/vks-addons-release-notes.html> (가장 높은 판 ~~3.8.0+20261021~~ → 3.8.0+20261118)
 - Create a VKS Cluster by Using the Cilium CNI Add-On for VKS 3.7 and later (Last Updated ~~November 6, 2026~~ → December 11, 2026, 2026-12-25 확인): <https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-consumption/latest/managing-vsphere-kuberenetes-service-clusters-and-workloads/provisioning-tkg-service-clusters/create-a--cluster-using-the-cilium-cni-addon-package-for-vks/cilium-37.html>
 - Create a VKS Cluster Using the Cilium CNI Add-On Package for VKS 3.6: <https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-consumption/latest/managing-vsphere-kuberenetes-service-clusters-and-workloads/provisioning-tkg-service-clusters/create-a--cluster-using-the-cilium-cni-addon-package-for-vks/using-the-cilium-cni-addon-package(2).html>
 - Configure PSA for VKr 1.25 and Later (VKS 9.0, Last Updated October 6, 2026): <https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-0/managing-vsphere-kuberenetes-service-clusters-and-workloads/managing-security-for-tkg-service-clusters/configure-psa-for-tkr-1-25-and-later.html>
 - 같은 문장, 8.0 판 Configure PSA for TKR 1.25 and Later (vSphere Supervisor 8.0): <https://techdocs.broadcom.com/us/en/vmware-cis/vsphere/vsphere-supervisor/8-0/using-tkg-service-with-vsphere-supervisor/managing-security-for-tkg-service-clusters/configure-psa-for-tkr-1-25-and-later.html>
 - Cilium Gateway API Support (v1.20): <https://docs.cilium.io/en/v1.20/network/servicemesh/gateway-api/gateway-api/>
 - Cilium Policy Enforcement Modes (v1.20): <https://docs.cilium.io/en/v1.20/security/policy/intro/> — v1.20 문서도 1.20.x 의 최신 패치 기준으로 갱신되므로 1.20.1 과 다를 수 있다
-- Cilium v1.20.1 소스(`go.mod`, `install/kubernetes/cilium/values.yaml`): <https://github.com/cilium/cilium/tree/v1.20.1>
+- Cilium v1.20.1 소스(`go.mod`, `install/kubernetes/cilium/values.yaml`, 2026-12-25 추가 `pkg/option/config.go`): <https://github.com/cilium/cilium/tree/v1.20.1>
 - 패키지 원본: `projects.packages.broadcom.com/vsphere/supervisor/vks-standard-packages/3.8.0-20261021/vks-addons:3.8.0-20261021` 의 `packages/cilium.kubernetes.vmware.com/1.20.1+vmware.1-vks.1.yml`, bundle `@sha256:2d6a39757d5c9681aba0ebb2517b4d0b621ec209567c8bf919e15bf639e155ec`
 - (2026-12-25 추가) 패키지 원본: `…/3.8.0-20261118/vks-addons:3.8.0-20261118` 의 `packages/cilium.kubernetes.vmware.com/1.20.1+vmware.4-vks.1.yml`, bundle `@sha256:e34d12364f151fc9b8cd609a6569a6fab6b928037e7feb088bc743d9dfe5c199`, `cilium` 이미지 `@sha256:eeeb1048e42a456231b5b5e070b70745a9f98f3ed8e144ce678f03b0ff116934`(앞 판은 `@sha256:d00bd6659b4e8993f9780f6e963ed0a7e5bf9703654da3457214a6df838fd83b`)
 - (2026-12-25 확인) Cilium releases: <https://github.com/cilium/cilium/releases>
