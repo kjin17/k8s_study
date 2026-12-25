@@ -232,6 +232,10 @@ ytt -f config/ -f my-values.yaml     # 내 values 를 얹어 본다 (파일 맨 
 | 사이드카 + 두 칸 모두 줌 | `"false"`, 오류 없이 무시 | 실패(모르는 키) |
 | `istioOwnedCniConfig: true` (대소문자 오타) | 실패: `Expected number of matched nodes to be 1, but was 0` | 같음 |
 
+같은 날 3.8.0+20261118 의 1.30.7 bundle(`istio:v1.30.7_vmware.1-vks.1`, digest `474ac190…`, layer sha256 `d3fd9fbd…`)도 같은 방법으로 받아 같은 values 로 렌더링했다. 위 표의 1.31.3 칸과 모든 줄이 같고, 줄마다 종료 코드와 리소스 수도 두 판이 같다.
+
+- [근거] 1.30.7 의 앰비언트 오버레이도 파일 이름을 `ISTIO_OWNED_CNI_CONF_FILENAME` 키에 넣는다(`config/overlay/upstream/istio-ambient-overlay.yaml`). 1.31.3 과 이 오버레이가 다른 곳은 IPv6 처리뿐이고, 1.30.7 은 `AMBIENT_IPV6: "false"` 로 고정이다. 스키마의 `istioOwnedCNIConfig`(기본 `true`)·`istioOwnedCNIConfigFileName` 두 칸은 두 판 모두 있다. (2026-12-18 실측, ytt v0.55.4)
+
 - [근거] 스키마의 객체 65곳이 모두 `additionalProperties: false` 라 모르는 키는 렌더링 전에 거절된다. 같은 스키마가 AddonConfigDefinition 에도 들어 있다. (패키지 원본)
 - [근거] `istio-system` 네임스페이스에는 `pod-security.kubernetes.io/enforce: privileged` 라벨이, 게이트웨이 네임스페이스에는 `baseline` 이 붙는다. CNI 나 앰비언트를 켜면 ResourceQuota `system-priority-services` 를 만드는데, 주석은 「VKS 는 이런 쿼터가 없으면 Pod 가 system-* priorityClass 를 못 쓰게 막는다. install-cni·ztunnel DaemonSet 에 필요하다」이다. (bundle `overlay/downstream/`)
 
@@ -265,8 +269,8 @@ ytt -f config/ -f my-values.yaml     # 내 values 를 얹어 본다 (파일 맨 
 6. **사설 레지스트리에서 앱 네임스페이스 Secret 을 빠뜨린다.** [근거] 사이드카 이미지(`proxyv2`)는 앱 Pod 와 함께 당겨지므로 앱 네임스페이스에 Secret 이 있어야 하고 `meshConfig.imagePullSecrets` 에 이름을 적어야 한다. 3.7.0+20260618 의 1.30.0 은 내부용 `istio-registry-creds` 를 `istio-sidecar-injector` ConfigMap 에서 뺐다(취약점 수정). [추론] 그 전 판에서 그 Secret 에 기대던 구성은 올린 뒤 `ImagePullBackOff` 가 날 수 있다.
 7. **멀티클러스터를 앰비언트로 한다.** [근거] 멀티클러스터는 1.28.2 부터, 서로 다른 네트워크의 primary-remote·multi-primary, **사이드카 모드만** 지원한다. VKS 는 Pod CIDR 가 겹친다고 보고 multi-network 모델로 깐다. 클러스터마다 같은 루트로 만든 `cacerts` 가 먼저 있어야 한다. `pilot.ignoreResources` 는 멀티클러스터와 같이 못 쓴다(패키지 검사 규칙). (Configure Istio multi-clusters, 1.28.2 릴리스 노트, `values.star`)
 8. **Kiali·VM 연동을 기대한다.** [근거] Kiali 는 공식 지원이 아니고 VM 지원도 없다. (Install Istio, Known Limitations)
-9. **앰비언트 클러스터를 같은 values 로 1.31.3·1.30.7 에 올리고 아무것도 안 바뀐다고 본다.** [근거] 1.31.0 은 앰비언트에서도 `ISTIO_OWNED_CNI_CONFIG: "false"` 로 렌더링되는데, 1.31.3 은 새 칸의 기본값이 true 라 같은 values 로 `"true"` 가 된다(3.6 둘째 표). 업스트림 차트의 기본값은 false 다. [근거] 업스트림 1.31.4 는 「owned 설정을 켤 때 1차 CNI 설정이 정리되지 않던 문제」, 「Helm 으로 istio-cni 설정을 바꿔도 istio-cni 가 다시 뜨지 않던 문제」 등을 고쳤다(#61890, 커밋 `22ec24c539`). [추론] 1.31.3 의 istio-cni 에는 이 고침이 없으니, 올린 뒤 노드의 `/etc/cni/net.d` 에 1차 설정과 `02-istio-cni.conflist` 가 함께 남을 수 있다. 업그레이드 전에 노드 한 대에서 그 디렉터리를 떠 두고, 올린 뒤 비교한다. 옛 동작을 유지하려면 values 에 `istioOwnedCNIConfig: false` 를 넣는다. 그 values 는 1.31.0 으로 되돌릴 때 모르는 키로 거절되니 되돌리기 전에 지운다. 클러스터 실측은 하지 않았다.
-10. **`istioOwnedCNIConfigFileName` 을 바꾸면 그 이름으로 파일이 생긴다고 믿는다.** [근거] VKS 1.31.3 오버레이는 파일 이름을 ConfigMap 키 `ISTIO_OWNED_CNI_CONF_FILENAME` 에 넣는다(3.6). 그런데 istio-cni 에이전트는 플래그 `istio-owned-cni-config-filename` 을 viper `AutomaticEnv` + `-`→`_` 치환으로 읽으므로 환경 변수 이름은 `ISTIO_OWNED_CNI_CONFIG_FILENAME` 이고, 비어 있으면 `02-istio-cni.conflist` 를 쓴다(1.31.3 `cni/pkg/cmd/root.go`·`constants.go`). 업스트림 차트도 1.31.3 까지 같은 틀린 키를 썼고 1.31.4 에서 `ISTIO_OWNED_CNI_CONFIG_FILENAME` 으로 고쳤다(같은 커밋). [추론] 그래서 VKS 1.31.3 에서 파일 이름을 바꿔도 에이전트는 기본 이름을 쓴다. 기본값 그대로 두는 것이 안전하다. 사이드카 모드에서는 두 칸을 줘도 오류 없이 무시된다(3.6). 1.30.7 bundle 은 받아 보지 않았다.
+9. **앰비언트 클러스터를 같은 values 로 1.31.3·1.30.7 에 올리고 아무것도 안 바뀐다고 본다.** [근거] 1.31.0 은 앰비언트에서도 `ISTIO_OWNED_CNI_CONFIG: "false"` 로 렌더링되는데, 1.31.3 은 새 칸의 기본값이 true 라 같은 values 로 `"true"` 가 된다(3.6 둘째 표). 업스트림 차트의 기본값은 false 다. [근거] 업스트림 1.31.4 는 「owned 설정을 켤 때 1차 CNI 설정이 정리되지 않던 문제」, 「Helm 으로 istio-cni 설정을 바꿔도 istio-cni 가 다시 뜨지 않던 문제」 등을 고쳤다(#61890, 커밋 `22ec24c539`). [추론] 1.31.3 의 istio-cni 에는 이 고침이 없으니, 올린 뒤 노드의 `/etc/cni/net.d` 에 1차 설정과 `02-istio-cni.conflist` 가 함께 남을 수 있다. 업그레이드 전에 노드 한 대에서 그 디렉터리를 떠 두고, 올린 뒤 비교한다. [근거] 1.30.7 도 앰비언트만 켜면 `"true"` 로 렌더링된다(3.6, 2026-12-18 실측). 옛 동작을 유지하려면 values 에 `istioOwnedCNIConfig: false` 를 넣는다. 그 values 는 1.31.0 으로 되돌릴 때 모르는 키로 거절되니 되돌리기 전에 지운다. 클러스터 실측은 하지 않았다.
+10. **`istioOwnedCNIConfigFileName` 을 바꾸면 그 이름으로 파일이 생긴다고 믿는다.** [근거] VKS 1.31.3 오버레이는 파일 이름을 ConfigMap 키 `ISTIO_OWNED_CNI_CONF_FILENAME` 에 넣는다(3.6). 그런데 istio-cni 에이전트는 플래그 `istio-owned-cni-config-filename` 을 viper `AutomaticEnv` + `-`→`_` 치환으로 읽으므로 환경 변수 이름은 `ISTIO_OWNED_CNI_CONFIG_FILENAME` 이고, 비어 있으면 `02-istio-cni.conflist` 를 쓴다(1.31.3 `cni/pkg/cmd/root.go`·`constants.go`). 업스트림 차트도 1.31.3 까지 같은 틀린 키를 썼고 1.31.4 에서 `ISTIO_OWNED_CNI_CONFIG_FILENAME` 으로 고쳤다(같은 커밋). [추론] 그래서 VKS 1.31.3 에서 파일 이름을 바꿔도 에이전트는 기본 이름을 쓴다. 기본값 그대로 두는 것이 안전하다. 사이드카 모드에서는 두 칸을 줘도 오류 없이 무시된다(3.6). ~~1.30.7 bundle 은 받아 보지 않았다.~~ → 1.30.7 bundle 도 같은 틀린 키를 쓴다(3.6, 2026-12-18 실측).
 
 ## 6. 확인 문제
 
@@ -310,6 +314,7 @@ ytt -f config/ -f my-values.yaml     # 내 values 를 얹어 본다 (파일 맨 
 
 - VKS Add-ons Release Notes (9.1, Last Updated November 25, 2026): 위와 같은 주소. 9.2 문서 세트의 같은 주소는 404
 - 패키지 원본: `.../3.8.0-20261118/vks-addons:3.8.0-20261118` 의 `packages/istio.kubernetes.vmware.com/` 와 1.31.3 bundle(layer sha256 `213e7e4f…`), 익명 pull
+- 같은 저장소의 1.30.7 bundle(digest `474ac190…`, layer sha256 `d3fd9fbd…`), 익명 pull
 - Istio Supported Releases: <https://istio.io/latest/docs/releases/supported-releases/>
 - Announcing Istio 1.31.3 / 1.31.4 / 1.31.5 / 1.31.6: <https://istio.io/latest/news/releases/1.31.x/announcing-1.31.3/> (나머지는 끝 번호만 바꾼 주소)
 - Announcing Istio 1.30.7~1.30.10: <https://istio.io/latest/news/releases/1.30.x/announcing-1.30.7/> (같은 방식)
