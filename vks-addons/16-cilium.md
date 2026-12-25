@@ -79,11 +79,13 @@ flowchart TB
 | `supervisorNamespaceOutput` | Supervisor 네임스페이스의 Secret `<cluster>-cilium-data-values` | `kubeProxyReplacement: true`, `k8sServiceHost`·`k8sServicePort`(Cluster 의 `controlPlaneEndpoint`), IPAM, Hubble·지표, 그리고 kube-proxy 가 꺼졌을 때만 L7·Ingress·Egress·Gateway API·bpf·XDP 값 |
 | `targetClusterOutput` | 워크로드 클러스터 `vmware-system-tkg` 의 Secret `<cluster>-cilium-data-values` | IPAM, MTU, 정책 모드, Hubble·지표. **kube-proxy 대체·고급 기능 값은 없음** |
 
+(2026-12-25 추가) `1.20.1+vmware.4` 부터는 라우팅·터널 값 다섯 개가 두 출력에 모두 들어간다(2.3).
+
 - [근거] 두 출력 모두 Pod CIDR 을 Cluster 의 `spec.clusterNetwork.pods.cidrBlocks` 에서 읽어 `ipam.operator.clusterPoolIPv4PodCIDRList`(또는 IPv6)로 넣는다. `:` 가 들어간 블록이면 IPv6 를 켠다. (같은 정의)
 - [근거] Supervisor 쪽 템플릿은 kube-proxy 가 켜져 있는데 `l7Proxy`·`ingressController.enabled`·`egressGateway.enabled`·`gatewayAPI.enabled`·`bpf.masquerade` 중 하나라도 참이면 `fail` 로 「require kube-proxy to be disabled」를 낸다. (같은 정의)
 - [근거] 같은 템플릿은 `l7Proxy` 를 `l7Proxy OR ingressController.enabled OR gatewayAPI.enabled` 로, `bpf.masquerade` 를 `bpf.masquerade OR egressGateway.enabled` 로 계산해 넣는다. (같은 정의)
 - [추론] 즉 Ingress 나 Gateway API 를 켜면 `l7Proxy: false` 라고 적어도 L7 프록시(Envoy)가 같이 켜지고, Egress Gateway 를 켜면 eBPF masquerade 가 같이 켜진다. 공식 문서 표의 「bpf.masquerade 는 Egress Gateway 에 필요」는 사용자가 따로 켜야 한다는 뜻이 아니라 템플릿이 알아서 켠다는 쪽에 가깝다.
-- [추론] 공식 문서가 kube-proxy 를 끈 클러스터의 `AddonInstall` 에 `package-install-destination: supervisor` 주석을 붙이라는 것과 Supervisor 쪽 출력에만 `kubeProxyReplacement: true` 가 있는 것을 엮으면, **kube-proxy 를 끄면 Supervisor 출력, 켜 두면 클러스터 출력**이 쓰인다고 보는 게 맞다. 어느 출력이 쓰이는지 고르는 컨트롤러 코드는 공개돼 있지 않아 확인하지 못했다.
+- [추론] 공식 문서가 kube-proxy 를 끈 클러스터의 `AddonInstall` 에 `package-install-destination: supervisor` 주석을 붙이라는 것과 Supervisor 쪽 출력에만 `kubeProxyReplacement: true` 가 있는 것을 엮으면, **두 템플릿이 모두 평가되고, 쓰이는 출력이 갈린다**(kube-proxy 를 끄면 Supervisor 출력, 켜 두면 클러스터 출력)고 보는 게 맞다. 두 템플릿이 모두 평가된다고 보는 까닭은 2.3 에 적었다. 어느 출력이 쓰이는지 고르는 컨트롤러 코드는 공개돼 있지 않아 확인하지 못했다.
 
 ### 2.3 스키마와 기본값
 
@@ -131,8 +133,8 @@ flowchart TB
 
 - [추론] 마지막 줄이 함정이다. 이 조합은 Supervisor 쪽 검사도 통과하지만, 노드 사이 망이 Pod CIDR 을 라우팅하지 않으면 스키마 설명대로 노드 간 통신이 안 된다. `native` 를 고를 땐 `autoDirectNodeRoutes: true` 를 같이 줄지, 망에서 라우팅할지를 먼저 정한다.
 - [근거] 이 다섯 값은 `supervisorNamespaceOutput`·`targetClusterOutput` 양쪽에 들어간다. (같은 정의) [추론] 그래서 L7·Ingress 와 달리 kube-proxy 를 켠 클러스터에서도 쓸 수 있다.
-- [추론] **kube-proxy 를 켠 클러스터에서는 위 표의 조합이 막힌다고 기대하지 않는다.** 2.2 의 추론대로 클러스터 쪽 출력이 쓰인다면, 그 템플릿에는 검사가 없어 잘못된 조합이 그대로 값 Secret 에 들어간다. 이때 Supervisor 쪽 템플릿도 같이 평가돼 걸러지는지는 공개 자료로 확인하지 못했다.
-- [근거] 그 뒤 단계인 차트도 `routingMode: native` 만 준 값을 막지 않는다. helm v4.3.2 로 렌더링하면 오류 없이 `routing-mode: "native"` 와 `enable-ipv4-masquerade: "true"` 가 나오고 `ipv4-native-routing-cidr` 는 없다(2026-12-25). 업스트림 v1.20.1 의 에이전트 설정 검사는 이 구성(IPv4 켬, masquerade 켬, ip-masq-agent 끔, 터널 아님, ENI·AlibabaCloud IPAM 아님)에서 native routing CIDR 이 없으면 `native routing cidr must be configured with option …` 오류를 낸다. (`pkg/option/config.go`) [추론] 그래서 이 조합은 설치 단계가 아니라 에이전트가 뜰 때 실패할 것으로 본다. 켠 경로에서는 `native` 를 줄 때 `nativeRoutingCIDRFromClusterPool: true` 가 있는지 사람이 먼저 본다.
+- [추론] 공식 문서가 kube-proxy 를 켠 클러스터에서도 L7 값에 검증 오류가 난다고 적고 그 `fail` 이 Supervisor 쪽 템플릿에만 있으므로, **켠 클러스터에서도 두 템플릿이 모두 평가되고 위 조합도 막힐 것으로 본다.** 라우팅 값으로 실측하지는 않았다.
+- [근거] 그 뒤 단계인 차트도 `routingMode: native` 만 준 값을 막지 않는다. helm v4.3.2 로 렌더링하면 오류 없이 `routing-mode: "native"` 와 `enable-ipv4-masquerade: "true"` 가 나오고 `ipv4-native-routing-cidr` 는 없다(2026-12-25). 업스트림 v1.20.1 의 에이전트 설정 검사는 이 구성(IPv4 켬, masquerade 켬, ip-masq-agent 끔, 터널 아님, ENI·AlibabaCloud IPAM 아님)에서 native routing CIDR 이 없으면 `native routing cidr must be configured with option …` 오류를 낸다. (`pkg/option/config.go`) [추론] 그래서 AddonConfig 검사를 거치지 않고 차트에 값을 바로 주면 설치 단계가 아니라 에이전트가 뜰 때 실패할 것으로 본다. `native` 를 줄 때는 `nativeRoutingCIDRFromClusterPool: true` 를 같이 준다.
 
 ### 2.4 Add-on 경로: 클러스터를 만들기 전에 할 일
 
@@ -302,11 +304,11 @@ kube-proxy 를 켠 클러스터라면 주석을 빼고 이름을 `<cluster-name>
     firewall:
       inboundRules:
       - {fromPort: 2379, toPort: 2380, protocol: tcp}
-      - {fromPort: 8472, toPort: 8472, protocol: udp}      # tunnelPort 를 바꿨으면 그 포트로 (2.4)
+      - {fromPort: 8472, toPort: 8472, protocol: udp}      # tunnelPort 를 바꿨으면 그 포트로, geneve 면 6081 로 (2.4)
       - {fromPort: 4240, toPort: 4240, protocol: tcp}
       - {fromPort: 4244, toPort: 4244, protocol: tcp}
 # 워커는 spec.topology.workers.machineDeployments[].variables.overrides 에
-# name: node 로 8472/udp, 4240/tcp, 4244/tcp 세 줄을 넣는다
+# name: node 로 8472/udp, 4240/tcp, 4244/tcp 세 줄을 넣는다 (터널 포트·프로토콜을 바꿨으면 8472 자리도 똑같이)
 ```
 
 ### 3.4 Gateway API 를 쓰려면 (VKr 1.36 이상)
@@ -369,8 +371,7 @@ kubectl -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg status --bri
 9. **Cilium 클러스터에 Istio 애드온을 바로 깐다.** [근거] 3.6.0+20260320 의 알려진 문제는 「Istio 애드온은 Cilium CNI 클러스터와 호환되지 않아 설치가 실패한다」였다. [추론] 3.7.0 이후 판의 알려진 문제 목록에는 이 항목이 없지만 해결됐다는 문장도 찾지 못했다. 자세한 건 [11절](11-istio.md) 5장 4번.
 10. **NSX 로 준비된 ESXi 에서 기본 터널 포트(8472)를 그대로 쓴다.** (2026-12-25 추가) [근거] Cilium 1.20 문서는 옛 ESXi 7 이나 NSX-T 3.x/4.x 에서 VXLAN 으로 깔면 노드 간 Pod 통신이 ICMP 만 되고 나머지는 실패할 수 있다고 적고, 원인을 VMXNET3 드라이버의 VXLAN 오프로드 버그로 들며 `tunnelPort: 8223` 이나 `tunnelProtocol: geneve` 를 권한다. VKS 의 `tunnelPort` 설명도 같은 말을 한다(2.3). [추론] ping 은 되는데 노드가 다른 Pod 사이 HTTP 만 멈추면 이쪽부터 본다. `1.20.1+vmware.1` 의 AddonConfig 에는 이 키가 없으므로 `vmware.4` 로 올린 뒤 바꾼다.
 11. **터널 포트만 바꾸고 방화벽 규칙은 8472 로 둔다.** (2026-12-25 추가) [추론] 노드 방화벽은 Cluster 의 `node.firewall.inboundRules` 에 적은 포트를 연다. AddonConfig 와 따로 움직이므로, 포트를 바꾸면 컨트롤 플레인과 모든 `machineDeployments` 의 규칙을 같이 고친다(2.4). 도는 클러스터에서는 에이전트가 다시 뜨는 동안 노드 간 통신이 끊길 수 있으니 새 포트를 먼저 열고 값을 바꾼다.
-12. **kube-proxy 를 켠 클러스터에서 라우팅·터널 값의 조합 검사를 믿는다.** (2026-12-25 추가) [근거] 조합을 막는 `fail` 은 Supervisor 쪽 템플릿에만 있다(2.3). [추론] 켠 경로에서는 `routingMode: native` 만 주어도 걸러지지 않고 에이전트가 뜰 때 실패할 수 있다.
-13. **판 꼬리(`vmware.N`)가 올랐으니 업스트림 패치도 들어왔다고 본다.** (2026-12-25 추가) [추론] `vmware.4` 는 업스트림 1.20.1 그대로이고, 업스트림이 v1.20.2 에서 고친 GHSA-p5q6-g354-mxrg 는 들어 있지 않은 것으로 보인다(2.6). 취약점 스캐너 결과를 볼 때는 `vmware.N` 이 아니라 앞의 업스트림 판으로 대조한다.
+12. **판 꼬리(`vmware.N`)가 올랐으니 업스트림 패치도 들어왔다고 본다.** (2026-12-25 추가) [추론] `vmware.4` 는 판 문자열이 1.20.1 이지만 업스트림에 없는 커밋으로 빌드됐고(2.1), 업스트림이 v1.20.2 에서 고친 GHSA-p5q6-g354-mxrg 는 들어 있지 않은 것으로 보인다(2.6). 취약점 스캐너 결과를 볼 때는 `vmware.N` 이 아니라 앞의 업스트림 판으로 대조한다.
 
 ## 6. 확인 문제
 
