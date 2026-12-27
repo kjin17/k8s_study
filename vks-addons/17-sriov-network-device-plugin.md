@@ -59,8 +59,9 @@ flowchart LR
 | 업스트림 | sriov-network-device-plugin v3.11.0 | Package `releaseNotes` |
 
 - [근거] 판 흐름(주요 변화만, 3.11.0+vmware.2·4·5 는 취약점 대응 갱신): 3.10.0+vmware.1(3.5.0+20251022, 첫 판) → 3.10.0+vmware.3(3.5.0+20251218, DaemonSet 오버레이 문제 수정) → 3.11.0+vmware.1(vhost-net 감지 선택자 추가) → 3.11.0+vmware.3(VKr 1.34 이상에서 priority class 설정) → 3.11.0+vmware.6. (9.1 VKS Add-ons Release Notes) (2026-12-28 추가) → 3.11.0+vmware.7(3.8.0+20261118, 「Go dependencies bump up for vulnerability Fixing」).
-- [근거] (2026-12-28 추가) `vmware.6` 과 `vmware.7` 의 패키지 원본을 비교하면 릴리스 노트에 없는 변화가 하나 있다. **`nodepools` 가 더는 필수가 아니다.** Package 의 `valuesSchema` 와 AddonConfigDefinition 의 스키마에서 `required: [nodepools]` 가 빠졌고, bundle 의 `values-schema.yaml`·`values.star` 에서 빈 목록을 막던 검사가 없어졌다. 나머지 차이는 판 이름·revision·`releasedAt`·이미지 태그와 digest, 그리고 빈 목록에서도 렌더링되도록 pull secret 오버레이의 `expects` 를 `1+` 에서 `0+` 로 푼 것이다. (`diff`, 2026-12-28) 무엇이 달라지는지는 2.2 와 흔한 실수 9번에 적었다.
-- [근거] (2026-12-28 추가) 두 판의 `sriovdp` 실행 파일은 빌드 정보에서 Go 판(1.26.8 → 1.26.10)과 그에 딸린 GODEBUG 기본값 한 항목(`httpservecontentmaxranges=1` 추가)만 다르고, 거기 적힌 Go 모듈 66개의 판은 서로 같으며 업스트림 v3.11.0 `go.mod` 와도 같다. (이미지 레이어의 실행 파일 빌드 정보, 2026-12-28)
+- [근거] (2026-12-28 추가) `vmware.6` 과 `vmware.7` 의 패키지 원본을 비교하면 릴리스 노트에 없는 설정 쪽 변화가 하나 있다. **`nodepools` 가 더는 필수가 아니다.** Package 의 `valuesSchema` 와 AddonConfigDefinition 의 스키마에서 `required: [nodepools]` 가 빠졌고, bundle 의 `values-schema.yaml`·`values.star` 에서 빈 목록을 막던 검사가 없어졌다. 나머지 차이는 판 이름·revision·`releasedAt`·이미지 태그와 digest, 그리고 빈 목록에서도 렌더링되도록 pull secret 오버레이의 `expects` 를 `1+` 에서 `0+` 로 푼 것이다. (`diff`, 2026-12-28) 무엇이 달라지는지는 2.2 와 흔한 실수 9번에 적었다.
+- [근거] (2026-12-28 추가) 두 판의 `sriovdp` 실행 파일은 빌드 정보에서 Go 판(1.26.8 → 1.26.10)과 그에 딸린 GODEBUG 기본값 한 항목(`httpservecontentmaxranges=1` 추가)만 다르고, 거기 적힌 Go 모듈 66개의 판은 서로 같으며 업스트림 v3.11.0 `go.mod` 와도 같다. 그래서 릴리스 노트의 「Go dependencies bump up」은 이 실행 파일에서는 모듈이 아니라 Go 툴체인이 올라간 것으로 나타난다. (이미지 레이어의 실행 파일 빌드 정보, 2026-12-28)
+- [근거] (2026-12-28 추가) 베이스 이미지도 바뀌었다. 두 이미지 모두 Debian 12.15 이고 설치된 패키지 92개 가운데 셋의 판이 올랐다: `libpcre2-8-0` 10.42-1+deb12u1 → deb12u2, `perl-base` 5.36.0-7+deb12u3 → deb12u4, `tzdata` 2026b-0+deb12u1 → 2026e-0+deb12u1. (이미지 레이어의 `var/lib/dpkg/status` 비교, 2026-12-28) 릴리스 노트의 `vmware.7` 항목은 `vmware.6` 과 달리 베이스 이미지를 적지 않는다.
 - [근거] (2026-12-28 추가) 업스트림의 가장 높은 릴리스는 여전히 v3.11.0(2025-12-16)이다. (GitHub releases, 2026-12-28 확인)
 - [근거] Ecosystem 등급은 Broadcom 지원이 패키징·서명·수명 주기 문제로 한정되고, 런타임 버그·보안 패치·기능 요청은 업스트림 커뮤니티 몫이다. 다만 커뮤니티가 수정을 내면 그 패치를 패키지로 묶는 일은 Broadcom 이 맡는다. (같은 곳, VKS Add-ons Support Tiers 와 Support Matrix 각주)
 - [추론] VF 가 안 보이거나 리소스가 0 으로 뜨는 문제는 대부분 런타임·설정 쪽이라 Broadcom 지원 범위 밖일 가능성이 크다. 업스트림 README 와 이슈를 먼저 본다.
@@ -285,7 +286,7 @@ kubectl -n demo logs vf-check   # 기대: PCIDEVICE_BROADCOM_COM_BRCM_SRIOV_BNXT
 
 루트 [`../k8s-addon.sh`](../k8s-addon.sh) 에는 SR-IOV 가 없다. 업스트림 v3.11.0 은 Helm 차트 없이 `deployments/configMap.yaml` 과 `deployments/sriovdp-daemonset.yaml` 을 `kubectl create -f` 로 넣는다. (업스트림 README, `deployments/` 목록) GPU 클러스터에서 NVIDIA Network Operator 로 같은 플러그인을 넣는 경우는 [`../gpu/10-rdma-gpudirect.md`](../gpu/10-rdma-gpudirect.md) 를 본다.
 
-| 항목 | VKS 패키지 3.11.0+vmware.6·7 | 업스트림 v3.11.0 매니페스트 |
+| 항목 | VKS 패키지 ~~3.11.0+vmware.6~~ → 3.11.0+vmware.6·7 | 업스트림 v3.11.0 매니페스트 |
 |---|---|---|
 | DaemonSet | nodepool 마다 `sriov-device-plugin-<name>`, nodeSelector 를 값으로 | `kube-sriov-device-plugin` 하나, 모든 노드 |
 | 설정 | nodepool 마다 ConfigMap 또는 노드 파일(`configFromHostPath`) | ConfigMap `sriovdp-config` 하나 |
@@ -326,7 +327,7 @@ kubectl -n demo logs vf-check   # 기대: PCIDEVICE_BROADCOM_COM_BRCM_SRIOV_BNXT
 
 </details>
 
-## 7. 출처 (따로 적지 않으면 2026-11-11 확인)
+## 7. 출처 (~~모두 2026-11-11 확인~~ → 따로 적지 않으면 2026-11-11 확인)
 
 - VKS Add-ons Release Notes (9.1, Last Updated ~~November 11, 2026~~ → December 18, 2026, 2026-12-28 확인): <https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-1/release-notes/vks-addons-release-notes.html> (가장 높은 판 ~~3.8.0+20261021~~ → 3.8.0+20261118)
 - SR-IOV Network Device Plugin Package Reference (9.0, Last Updated October 6, 2026, 2026-12-28 다시 확인): <https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-0/managing-vsphere-kuberenetes-service-clusters-and-workloads/installing-standard-packages-on-tkg-service-clusters/standard-package-reference/sriov-network-device-plugin-package-reference.html>
