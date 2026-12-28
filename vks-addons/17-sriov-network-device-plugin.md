@@ -60,7 +60,7 @@ flowchart LR
 
 - [근거] 판 흐름(주요 변화만, 3.11.0+vmware.2·4·5 는 취약점 대응 갱신): 3.10.0+vmware.1(3.5.0+20251022, 첫 판) → 3.10.0+vmware.3(3.5.0+20251218, DaemonSet 오버레이 문제 수정) → 3.11.0+vmware.1(vhost-net 감지 선택자 추가) → 3.11.0+vmware.3(VKr 1.34 이상에서 priority class 설정) → 3.11.0+vmware.6. (9.1 VKS Add-ons Release Notes) (2026-12-28 추가) → 3.11.0+vmware.7(3.8.0+20261118, 「Go dependencies bump up for vulnerability Fixing」).
 - [근거] (2026-12-28 추가) `vmware.6` 과 `vmware.7` 의 패키지 원본을 비교하면 릴리스 노트에 없는 설정 쪽 변화가 하나 있다. **`nodepools` 가 더는 필수가 아니다.** Package 의 `valuesSchema` 와 AddonConfigDefinition 의 스키마에서 `required: [nodepools]` 가 빠졌고, bundle 의 `values-schema.yaml`·`values.star` 에서 빈 목록을 막던 검사가 없어졌다. 나머지 차이는 판 이름·revision·`releasedAt`·이미지 태그와 digest, 그리고 빈 목록에서도 렌더링되도록 pull secret 오버레이의 `expects` 를 `1+` 에서 `0+` 로 푼 것이다. (`diff`, 2026-12-28) 무엇이 달라지는지는 2.2 와 흔한 실수 9번에 적었다.
-- [근거] (2026-12-28 추가) 두 판의 `sriovdp` 실행 파일은 빌드 정보에서 Go 판(1.26.8 → 1.26.10)과 그에 딸린 GODEBUG 기본값 한 항목(`httpservecontentmaxranges=1` 추가)만 다르고, 거기 적힌 Go 모듈 66개의 판은 서로 같으며 업스트림 v3.11.0 `go.mod` 와도 같다. 그래서 릴리스 노트의 「Go dependencies bump up」은 이 실행 파일에서는 모듈이 아니라 Go 툴체인이 올라간 것으로 나타난다. (이미지 레이어의 실행 파일 빌드 정보, 2026-12-28)
+- [근거] (2026-12-28 추가) 두 판의 `sriovdp` 실행 파일은 빌드 정보에서 Go 판(1.26.8 → 1.26.10)과 그에 딸린 GODEBUG 기본값 한 항목(`httpservecontentmaxranges=1` 추가)만 다르고, 거기 적힌 Go 모듈 66개의 판은 서로 같으며 업스트림 v3.11.0 `go.mod` 와도 같다. (이미지 레이어의 실행 파일 빌드 정보, 2026-12-28) [추론] 그래서 릴리스 노트의 「Go dependencies bump up」은 이 실행 파일에서는 모듈이 아니라 Go 툴체인이 올라간 것으로 나타난다.
 - [근거] (2026-12-28 추가) 베이스 이미지도 바뀌었다. 두 이미지 모두 Debian 12.15 이고 설치된 패키지 92개 가운데 셋의 판이 올랐다: `libpcre2-8-0` 10.42-1+deb12u1 → deb12u2, `perl-base` 5.36.0-7+deb12u3 → deb12u4, `tzdata` 2026b-0+deb12u1 → 2026e-0+deb12u1. (이미지 레이어의 `var/lib/dpkg/status` 비교, 2026-12-28) 릴리스 노트의 `vmware.7` 항목은 `vmware.6` 과 달리 베이스 이미지를 적지 않는다.
 - [근거] (2026-12-28 추가) 업스트림의 가장 높은 릴리스는 여전히 v3.11.0(2025-12-16)이다. (GitHub releases, 2026-12-28 확인)
 - [근거] Ecosystem 등급은 Broadcom 지원이 패키징·서명·수명 주기 문제로 한정되고, 런타임 버그·보안 패치·기능 요청은 업스트림 커뮤니티 몫이다. 다만 커뮤니티가 수정을 내면 그 패치를 패키지로 묶는 일은 Broadcom 이 맡는다. (같은 곳, VKS Add-ons Support Tiers 와 Support Matrix 각주)
@@ -88,7 +88,7 @@ flowchart LR
 |---|---|
 | nodepool 하나 + `config` | Secret, ConfigMap `sriovdp-config-<name>`, DaemonSet `sriov-device-plugin-<name>`, ServiceAccount `sriov-device-plugin` (4개) |
 | nodepool 하나 + `configFromHostPath` | Secret, DaemonSet, ServiceAccount (3개, ConfigMap 없음) |
-| (2026-12-28 추가) `vmware.7` 에 `nodepools: []` 또는 `nodepools` 없음 | Secret, ServiceAccount (2개, **DaemonSet 없음**) |
+| (2026-12-28 추가) `vmware.7` 에 `nodepools: []` 또는 `nodepools` 키 없음 | Secret, ServiceAccount (2개, **DaemonSet 없음**) |
 
 [근거] (2026-12-28 추가) 위의 앞 두 줄은 `vmware.6` 과 `vmware.7` 의 ytt 출력이 글자까지 같다. (직접 렌더링, 2026-12-28)
 
@@ -100,7 +100,7 @@ flowchart LR
 
 [근거] 스키마와 `values.star` 의 검사 (패키지 원본):
 
-- ~~`nodepools` 는 비어 있으면 안 된다. 값을 하나도 안 주면 `'nodepools' must be a non-empty list.` 로 렌더링이 실패한다.~~ → `vmware.6` 에서는 `nodepools` 를 비우거나 안 주면 이 문구로 실패하고, `vmware.7` 에서는 성공한다(아래 「막지 않는 것」). (두 판 직접 렌더링, 2026-12-28)
+- ~~`nodepools` 는 비어 있으면 안 된다. 값을 하나도 안 주면 `'nodepools' must be a non-empty list.` 로 렌더링이 실패한다.~~ → `vmware.6` 에서는 `nodepools` 를 `[]` 로 두거나 키를 빼면 이 문구로 실패하고, `vmware.7` 에서는 성공한다(아래 「막지 않는 것」). (두 판 직접 렌더링, 2026-12-28)
 - 항목마다 `config` 와 `configFromHostPath` 중 **정확히 하나**를 줘야 한다. 둘 다 주거나 둘 다 비우면 실패한다.
 - `configFromHostPath` 는 `/config.json` 으로 끝나야 한다. `/etc/pcidp/sriov.json` 은 실패한다.
 - 스키마에 없는 키는 거절된다. `nodeselector`(소문자 s)를 주면 `did you mean "nodeSelector"?` 로 실패한다.
@@ -110,7 +110,7 @@ flowchart LR
 - `name` 을 빼도 렌더링은 성공하고 이름이 `sriovdp-config-`·`sriov-device-plugin-` 처럼 하이픈으로 끝난다. [근거] 쿠버네티스 오브젝트 이름(DNS 서브도메인)은 영숫자로 끝나야 한다(Kubernetes Object Names and IDs). [추론] 그래서 DaemonSet 생성이 API 서버에서 거절되고 조정이 실패한다. 설치해서 확인하지는 않았다.
 - `config` 안의 JSON 문법은 검사하지 않는다. 문자열이기만 하면 통과한다(5절 1번).
 - 여러 nodepool 의 `nodeSelector` 가 겹쳐도 막지 않는다.
-- (2026-12-28 추가) `vmware.7` 에서는 `nodepools` 를 비우거나 안 줘도 렌더링이 성공하고, 나오는 것은 Secret 과 ServiceAccount 뿐이다. 다만 `nodepool` 처럼 키 이름을 틀리면 두 판 모두 `did you mean "nodepools"?` 로 실패한다. (직접 렌더링, 2026-12-28)
+- (2026-12-28 추가) `vmware.7` 에서는 `nodepools` 를 `[]` 로 두거나 키를 빼도 렌더링이 성공하고, 나오는 것은 Secret 과 ServiceAccount 뿐이다. 다만 값 없이 `nodepools:` 만 쓰면(null) 두 판 모두 실패하고, `nodepool` 처럼 키 이름을 틀리면 두 판 모두 `did you mean "nodepools"?` 로 실패한다. (직접 렌더링, 2026-12-28)
 
 [근거] 업스트림 v3.11.0 의 `main()` 은 config 파일을 읽거나 JSON 으로 풀지 못하면 오류 로그를 남기고 `return` 하고, 업스트림 이미지의 `images/entrypoint.sh` 는 `exec` 로 sriovdp 를 띄워 종료 코드를 그대로 넘긴다. (`cmd/sriovdp/main.go`, `images/entrypoint.sh`) [근거] (2026-12-28 추가) VKS `vmware.6`·`vmware.7` 이미지의 `/entrypoint.sh` 는 업스트림 v3.11.0 의 것과 내용이 같다. (이미지 레이어를 받아 `diff`, 2026-12-28) [추론] ~~VKS 이미지도 같은 entrypoint 라면~~ → 그래서 VKS 이미지에서도 프로세스가 종료 코드 0 으로 끝나고 DaemonSet 이 다시 띄우므로, Pod 가 `Completed` 와 `CrashLoopBackOff` 를 오가며 재시작 횟수만 늘어난다. 「에러로 죽었다」가 아니라 「정상 종료했다」로 보이니 로그를 봐야 한다.
 
@@ -142,14 +142,14 @@ flowchart LR
 
 ```bash
 # 공개 저장소에서 패키지 목록과 SR-IOV bundle 받기 (crane, ytt 필요)
-R=projects.packages.broadcom.com/vsphere/supervisor/vks-standard-packages/3.8.0-20261021/vks-addons
+R=projects.packages.broadcom.com/vsphere/supervisor/vks-standard-packages/3.8.0-20261118/vks-addons
 mkdir -p repo bundle
-crane export $R:3.8.0-20261021 - | tar -x -C repo
+crane export $R:3.8.0-20261118 - | tar -x -C repo
 grep -B1 -A4 'packages/sriov-network-device-plugin:' repo/.imgpkg/images.yml | grep 'image:'
-# 2026-12-28: 3.8.0+20261118 의 3.11.0+vmware.7 은
-#   R=.../vks-standard-packages/3.8.0-20261118/vks-addons, 태그 3.8.0-20261118,
-#   bundle 다이제스트 sha256:2fe9f4e3d7547e7d688c65bc48371a29c5b70287497d4b0320dccb9dc179aed8
-crane export $R@sha256:afa8f37bdd16b1c02692667d4ed46919a0f675622390046120493f6698ece9c9 - | tar -x -C bundle
+# 2026-12-28: 기본을 3.8.0+20261118 의 3.11.0+vmware.7 로 바꿨다. 앞 판 3.8.0+20261021 의 3.11.0+vmware.6 은
+#   R=.../vks-standard-packages/3.8.0-20261021/vks-addons, 태그 3.8.0-20261021,
+#   bundle 다이제스트 sha256:afa8f37bdd16b1c02692667d4ed46919a0f675622390046120493f6698ece9c9
+crane export $R@sha256:2fe9f4e3d7547e7d688c65bc48371a29c5b70287497d4b0320dccb9dc179aed8 - | tar -x -C bundle
 
 ytt -f bundle/config --data-values-file sriov-data-values.yaml > rendered.yaml
 grep -E '^kind:' rendered.yaml          # 기대: Secret, ConfigMap, DaemonSet, ServiceAccount
