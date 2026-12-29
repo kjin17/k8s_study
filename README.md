@@ -55,6 +55,9 @@ Kubernetes 클러스터 **자동 설치**, **오브젝트 학습**, **애드온 
 | [`velero-csi-backup/`](velero-csi-backup/) | Kubernetes 백업/복구 (Velero, vSphere CSI Snapshot, 복구 시나리오, 운영 Best Practice) |
 | [`gpu/`](gpu/CURRICULUM.md) | Kubernetes GPU 교육 (Pod의 GPU 사용 원리, GPU Operator, MIG·time-slicing, DRA, 멀티노드 분산 학습, Kubeflow Trainer·KubeRay, Volcano·Kueue, RDMA, 토폴로지, 관측) — 12절 완료, 최신화 점검 중 |
 | [`vks-addons/`](vks-addons/CURRICULUM.md) | VKS 애드온(Standard Packages) 교육 (cert-manager·Contour·ExternalDNS·Prometheus·Fluent Bit·Velero·Harbor·Istio·Gatekeeper 등, PackageInstall과 Add-on Management 설치 경로) — 26절(00~25) 완료 |
+| [`istio/`](istio/) | Istio 서비스 메시 교육 (개요, 트래픽 관리, 보안·mTLS, 관찰 가능성, 설치, Bookinfo 실습) |
+| [`karpenter/`](karpenter/) | Karpenter 노드 자동 프로비저닝 교육 (NodePool·NodeClass, 스케줄링, Disruption, Cluster Autoscaler 비교, EKS 실습) |
+| [`kuberay/`](kuberay/) | KubeRay 교육 (RayCluster, RayJob, RayService, 오토스케일링, 실습) |
 
 ## 🛠️ 실습 파일 (Shell Script)
 
