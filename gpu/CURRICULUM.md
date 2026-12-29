@@ -67,7 +67,8 @@
 겹치는 주제는 여기서 다시 쓰지 않고 출처나 별도 노트로 잇는다.
 
 - 이 리포: [`../k8s-worker-components.md`](../k8s-worker-components.md)(kubelet·containerd), [`../containerd/`](../containerd/), [`../cgroup_namespace/`](../cgroup_namespace/), [`../k8s-logging-monitoring/`](../k8s-logging-monitoring/)
-- 별도 스터디 노트(비공개): KubeRay 스터디(08절과 겹침), Kubeflow 스터디의 Training Operator 장(07절과 겹침), GPU·AI·LLM 인프라 커리큘럼(하드웨어·네트워크 심화, 10·11절과 겹침), NVIDIA Run:ai 가이드(09절의 스케줄러 비교에 참고)
+- 이 리포의 [`kuberay/`](../kuberay/): KubeRay 교육(08절과 겹침)
+- 별도 스터디 노트(비공개): Kubeflow 스터디의 Training Operator 장(07절과 겹침), GPU·AI·LLM 인프라 커리큘럼(하드웨어·네트워크 심화, 10·11절과 겹침), NVIDIA Run:ai 가이드(09절의 스케줄러 비교에 참고)
 
 ## 공식 문서 시작점 (2026-10-10 확인)
 
