@@ -49,7 +49,12 @@ flowchart LR
 
 > **돌려 보지 않음.** 공식 설치 문서의 명령을 옮겼고, 차트 v0.21.0을 `helm template`으로 렌더링해 옵션 이름과 결과만 확인했다. 기대 결과는 공식 문서와 소스 코드 기준이다.
 
-필요한 것: Kubernetes 1.32 이상과 cert-manager. cert-manager는 설치 안내가 1.15.0 이상, 의존성 문서가 1.17.0 이상으로 적어, 높은 쪽에 맞추면 둘 다 만족한다. [근거: 3, 18] Ingress 컨트롤러나 Gateway는 깔지 않고 `port-forward`로만 확인하는 구성이다.
+필요한 것은 둘이다.
+
+- **Kubernetes 1.34 이상.** KServe 자체는 1.32 이상이면 되지만, 아래 예시의 cert-manager 1.22가 지원하는 범위가 1.34부터다. 1.33이라면 cert-manager 1.21을 쓴다. 1.32를 지원하는 cert-manager 판은 지금 유지보수 목록에 없다. [근거: 3, 20]
+- **cert-manager.** KServe 설치 안내는 1.15.0 이상, 의존성 문서는 1.17.0 이상으로 적는다. 높은 쪽에 맞추면 둘 다 만족한다. [근거: 3, 18]
+
+Ingress 컨트롤러나 Gateway는 깔지 않고 `port-forward`로만 확인하는 구성이다.
 
 ```bash
 # 1) cert-manager (웹훅 인증서용)
@@ -108,7 +113,7 @@ curl -s -H 'Content-Type: application/json' \
 **잘 맞는 경우**
 
 - 모델이 여러 개이고 프레임워크도 섞여 있어서, 배포 방식을 하나로 맞추고 싶을 때
-- 새 모델을 일부 트래픽으로 시험하고 싶을 때 (Standard 모드의 `spec.canary`는 0.20부터 있고, Gateway API에서 비율대로 나누는 것은 0.21부터다. Ingress로는 나누지 않는다 [근거: 13])
+- 새 모델을 일부 트래픽으로 시험하고 싶을 때 (Standard 모드의 `spec.canary`는 0.20부터 있고 단일 모델 서빙에서만 된다. Gateway API에서 비율대로 나누는 것은 0.21부터다. Ingress로는 나누지 않는다 [근거: 13])
 - 가끔만 쓰는 예측 모델을 0개까지 줄이고 싶을 때 (Knative 모드 [근거: 7])
 
 **굳이 필요 없는 경우**
@@ -169,3 +174,4 @@ curl -s -H 'Content-Type: application/json' \
 17. LLMInferenceService CRD, v0.21.0: <https://github.com/kserve/kserve/blob/v0.21.0/config/crd/full/llmisvc/serving.kserve.io_llminferenceservices.yaml>
 18. 설치 의존성: <https://kserve.github.io/website/docs/install/dependencies>
 19. KServe: The next generation of KFServing (2021-09-27): <https://kserve.github.io/website/blog/kfserving-transition>
+20. cert-manager 지원 판과 Kubernetes 범위: <https://cert-manager.io/docs/releases/>

@@ -34,18 +34,18 @@ CNCF(Cloud Native Computing Foundation)에 있는 오픈소스를 한 번에 하
 | 9 | [OpenTelemetry](https://opentelemetry.io/) | Graduated | 메트릭·로그·추적 수집 표준 | 짧게 | 예정 | [Operator](../vks-addons/26-opentelemetry-operator.md), [eBPF 계측](../vks-addons/27-opentelemetry-ebpf-instrumentation.md) |
 | 10 | [OpenCost](https://www.opencost.io/) | Incubating | Kubernetes 비용 측정 | 보통 | 예정 | - |
 | 11 | [Prometheus](https://prometheus.io/) | Graduated | 메트릭 수집과 저장 | 짧게 | 예정 | [VKS 애드온](../vks-addons/05-prometheus.md), [모니터링](../k8s-logging-monitoring/) |
-| 12 | [Thanos](https://thanos.io/) | Incubating | Prometheus 장기 보관과 고가용성 | 보통 | 예정 | - |
+| 12 | [Thanos](https://thanos.io/) | Incubating | Prometheus 장기 보관과 고가용성 | 보통 | 예정 | [Prometheus](../vks-addons/05-prometheus.md) |
 | 13 | [Cortex](https://cortexmetrics.io/) | Incubating | 여러 팀이 함께 쓰는 Prometheus 장기 저장소 | 보통 | 예정 | - |
 | 14 | [Jaeger](https://www.jaegertracing.io/) | Graduated | 분산 추적 | 보통 | 예정 | [Istio 관찰](../istio/04_istio_observability.md) |
 | 15 | [Fluentd](https://www.fluentd.org/) | Graduated | 로그 수집과 전달 | 보통 | 예정 | [Fluent Bit](../vks-addons/06-fluent-bit.md) |
-| 16 | [Kyverno](https://kyverno.io/) | Graduated | 정책을 코드로 검사하고 강제 | 보통 | 예정 | - |
+| 16 | [Kyverno](https://kyverno.io/) | Graduated | 정책을 코드로 검사하고 강제 | 보통 | 예정 | [설치 스크립트](../k8s-addon.sh) |
 | 17 | [Open Policy Agent (OPA)](https://www.openpolicyagent.org/) | Graduated | 범용 정책 엔진 | 보통 | 예정 | [Gatekeeper](../vks-addons/12-gatekeeper.md) |
 | 18 | [Falco](https://falco.org/) | Graduated | 실행 중 이상 행위 탐지 | 보통 | 예정 | - |
 | 19 | [Kubescape](https://kubescape.io/) | Incubating | 보안 설정 점검 | 보통 | 예정 | - |
 | 20 | [Crossplane](https://crossplane.io/) | Graduated | 클라우드 자원을 Kubernetes API로 관리 | 보통 | 예정 | - |
 | 21 | [Backstage](https://backstage.io/) | Incubating | 개발자 포털 틀 | 보통 | 예정 | - |
 | 22 | [Rook](https://rook.io/) | Graduated | Kubernetes용 스토리지 운영(Ceph) | 보통 | 예정 | [CSI 비교](../csi-comparison/04_other_csi.md) |
-| 23 | [Longhorn](https://longhorn.io/) | Incubating | Kubernetes용 분산 블록 스토리지 | 보통 | 예정 | - |
+| 23 | [Longhorn](https://longhorn.io/) | Incubating | Kubernetes용 분산 블록 스토리지 | 보통 | 예정 | [CSI 비교](../csi-comparison/04_other_csi.md) |
 | 24 | [cert-manager](https://cert-manager.io/) | Graduated | TLS 인증서 자동 발급과 갱신 | 짧게 | 예정 | [VKS 애드온](../vks-addons/01-cert-manager.md) |
 | 25 | [Harbor](https://goharbor.io/) | Graduated | 컨테이너 이미지 레지스트리 | 짧게 | 예정 | [Harbor 교육](../harbor-registry.md), [VKS 애드온](../vks-addons/10-harbor.md) |
 | 26 | [Helm](https://helm.sh/) | Graduated | Kubernetes 패키지 관리자 | 짧게 | 예정 | [Helm 교육](../helm.md) |
