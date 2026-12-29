@@ -300,7 +300,7 @@ kubectl patch node $NODE --subresource=status --type=json \
 - 09절: KubeRay의 `batchScheduler`(Volcano·YuniKorn·scheduler-plugins·KAI)와 `ray.io/gang-scheduling-enabled` 라벨, Kueue의 RayJob·RayCluster 지원. Ray placement group은 Ray 안에서만 all-or-nothing이라, Kubernetes 쪽에서 워커 Pod가 일부만 떠서 GPU를 쥔 채 기다리는 문제는 그대로 남는다(추론).
 - 10절: Ray Train의 `NCCL_SOCKET_IFNAME`을 runtime env로 넘기는 법(using-accelerators 문서)과 RDMA 보조 네트워크
 - 12절: Ray 대시보드·History Server와 dcgm-exporter를 같이 보는 법
-- 별도 스터디 노트(비공개): KubeRay 스터디 01~06장(CRD 기본, RayService, 오토스케일링 실습)과 2026-10 업데이트. 이 절은 거기 있는 일반 예제를 다시 적지 않았다.
+- 이 리포의 [`kuberay/`](../kuberay/): KubeRay 교육 01~06장(CRD 기본, RayService, 오토스케일링 실습)과 2026-10 업데이트. 이 절은 거기 있는 일반 예제를 다시 적지 않았다.
 
 ## 8. 출처 (모두 2026-10-17 확인)
 
