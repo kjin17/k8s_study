@@ -20,6 +20,8 @@ export AWS_ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output tex
 
 ## 실습 1: EKS 클러스터 + Karpenter 설치
 
+> ⚠️ 아래 명령은 흐름을 보기 위한 예시이고 그대로는 끝까지 돌지 않는다(2026-12-29 확인, 실행해 보지는 않음). 노드 역할(`KarpenterNodeRole-…`)은 IRSA 가 아니라 **EC2 가 맡는 IAM 역할**이어야 하고, `karpenter-controller-policy.json` 과 인터럽션 큐를 만드는 단계도 빠져 있다. 실제 설치는 공식 [Getting Started](https://karpenter.sh/docs/getting-started/getting-started-with-karpenter/) 의 CloudFormation 절차를 따른다.
+
 ```bash
 # EKS 클러스터 생성 (Karpenter 전용 노드 없이)
 eksctl create cluster \

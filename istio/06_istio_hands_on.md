@@ -208,6 +208,8 @@ kubectl delete -f $ISTIO_HOME/samples/bookinfo/platform/kube/bookinfo.yaml
 kubectl delete -f $ISTIO_HOME/samples/bookinfo/networking/
 
 # VirtualService / DestinationRule 삭제
+# ⚠️ --all 은 현재 네임스페이스의 것을 모두 지웁니다. 실습 전용 클러스터에서만 쓰고,
+#    여럿이 쓰는 클러스터에서는 실습에서 만든 이름을 하나씩 적어 지우세요.
 kubectl delete virtualservice --all
 kubectl delete destinationrule --all
 kubectl delete peerauthentication --all

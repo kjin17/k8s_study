@@ -35,9 +35,11 @@ spec:
     budgets:
       - nodes: "10%"                    # 전체의 10%만 동시 교체
       - nodes: "0"                      # 특정 시간대 중지
-        schedule: "0 9 * * mon-fri"     # 평일 오전 9시
+        schedule: "0 0 * * mon-fri"     # UTC 0시 = 한국 시간 평일 오전 9시
         duration: 8h                    # 8시간 동안
 ```
+
+> ⚠️ **`schedule` 은 항상 UTC 다.** 시간대를 지정하는 방법이 없으니 한국 시간에서 9시간을 빼서 적는다. `0 9 * * mon-fri` 로 적으면 한국 시간 18시부터 막히고 낮에는 교체가 열린다. (2026-12-29 정정, 출처: [Karpenter 문서 Disruption](https://karpenter.sh/docs/concepts/disruption/)) [근거]
 
 ---
 
@@ -84,14 +86,16 @@ disruption:
 
     # 업무 시간에는 교체 중지 (운영 안정성)
     - nodes: "0"
-      schedule: "0 9 * * mon-fri"   # 평일 9시
+      schedule: "0 0 * * mon-fri"   # UTC 0시 = 한국 시간 평일 9시
       duration: 9h                  # 9시간 동안 금지
 
-    # 주말은 자유롭게 (더 빠른 통합)
-    - nodes: "20%"
-      schedule: "0 0 * * sat,sun"
-      duration: 48h
+    # 주말에는 더 조심스럽게 (한 번에 1개만)
+    - nodes: "1"
+      schedule: "0 15 * * fri"      # UTC 금요일 15시 = 한국 시간 토요일 0시
+      duration: 48h                 # 한국 시간 월요일 0시까지
 ```
+
+> 여러 줄이 동시에 걸리면 **가장 작은 값**이 적용된다. 그래서 늘 켜진 `10%`·`5` 위에 주말용 `20%` 를 더해도 주말에 더 빨라지지 않는다. 주말에 풀고 싶으면 평일 쪽을 `schedule` 로 조인다. (2026-12-29 정정) [근거]
 
 ---
 
@@ -210,7 +214,7 @@ disruption:
   budgets:
     - nodes: "0"
       reasons: ["Underutilized"]      # 업무 시간엔 통합만 멈추고
-      schedule: "0 9 * * mon-fri"
+      schedule: "0 0 * * mon-fri"     # UTC, 한국 시간 9시
       duration: 9h
     - nodes: "10%"                    # 드리프트(AMI 교체)는 계속 허용
 ```
