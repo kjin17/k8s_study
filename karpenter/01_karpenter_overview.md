@@ -52,6 +52,7 @@ export AWS_ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output tex
 export KARPENTER_VERSION="1.0.0"   # ~~1.0.0~~ → 2026-10-27 기준 최신 1.15.1, LTS 는 1.14.3(2027-07까지)·1.9.3(2027-02까지).
                                    #   1.0 은 지원 종료(SUPPORT.md 예시표상 2025-08 EOL). 판 고르는 법은 updates/2026-10.md
                                    #   → 2026-12-24 확인: 최신 1.15.5, LTS 는 1.14.5(2027-07까지)·1.9.5(2027-02까지). 상세는 updates/2026-12.md
+                                   #   → 2026-12-30 확인: 최신 1.16.0(쿠버네티스 1.32 이상), LTS 는 1.14.5·1.9.6
 
 # IAM 역할 생성 (IRSA)
 eksctl create iamserviceaccount \

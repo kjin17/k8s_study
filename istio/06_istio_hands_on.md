@@ -173,8 +173,10 @@ spec:
     mode: STRICT
 EOF
 
-# mTLS 상태 확인
-istioctl x check-inject -n default
+# mTLS 상태 확인: "Workload mTLS mode: STRICT" 가 나오면 적용된 것
+# ~~istioctl x check-inject -n default~~ → 사이드카 주입을 보는 명령이라 mTLS 는 알 수 없다 (2026-12-30 정정)
+export RATINGS_POD=$(kubectl get pod -l app=ratings -o jsonpath='{.items[0].metadata.name}')
+istioctl x describe pod $RATINGS_POD
 
 # Kiali에서 자물쇠 아이콘으로 mTLS 암호화 상태 확인
 istioctl dashboard kiali

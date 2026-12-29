@@ -93,10 +93,11 @@ kubectl get svc -n istio-system
 ### 방법 B: Helm
 
 ```bash
-helm repo add istio https://istio-release.storage.googleapis.com/charts
-# ~~위 주소~~ → 1.31부터 이 주소에 차트가 안 올라가고 2026-12 삭제 예정.
-# 새 주소: helm repo add istio https://blob.istio.io/istio-release/charts
-# (OCI: oci://ghcr.io/istio/release/charts)  — 2026-10-16 확인, istio.io/latest/blog/2026/retirement-of-gcp/
+helm repo add istio https://blob.istio.io/istio-release/charts
+# ~~https://istio-release.storage.googleapis.com/charts~~ → 2026-12-16 에 닫혔다.
+#   2026-12-30 에 옛 주소로 helm repo add 를 해 보니 403 으로 실패했고, 위 새 주소는 성공했다.
+#   옛 주소를 이미 등록해 둔 PC 는 helm repo add istio <새 주소> --force-update 로 바꾼다.
+# (OCI: oci://ghcr.io/istio/release/charts)  — 출처: istio.io/latest/blog/2026/retirement-of-gcp/
 helm repo update
 
 # istio-base (CRD)
