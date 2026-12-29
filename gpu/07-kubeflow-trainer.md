@@ -5,6 +5,58 @@
 > 링크 판: Trainer 문서 사이트는 판별 문서를 공개하지 않아(Read the Docs 활성 판 목록은 `latest` 와 빌드되지 않은 `v2.2.1` 뿐, `/en/v2.3.0/`·`/en/v2.2.1/` 404, 2026-11-18 확인) `trainer.kubeflow.org/en/latest/` 링크는 main 브랜치 기준 문서다. v2.3.0 기준 내용은 GitHub `kubeflow/trainer` 의 `v2.3.0` 태그 `docs/` 로 확인한다.
 > 앞 절: [06. 멀티노드 분산 학습 기초](06-multinode-ddp-basics.md)
 
+### 최신화 점검 2026-12-30: Kubeflow Trainer v2.4.0 (2026-11-06), JobSet v0.13.0 (2026-10-12)
+
+본문의 개념·표는 v2.3.0 기준 그대로 두고, v2.4.0에서 바뀐 것만 적는다. 3.1절과 4절의 설치 명령만 2.4.0으로 올렸다. v1 계열은 여전히 v1.9.4가 최신이다. 아래 소스 비교는 `v2.3.0`과 `v2.4.0` 태그 diff, 차트는 `helm template` 렌더링으로 봤고 클러스터에서 돌려 보지는 않았다. 따로 적지 않은 항목의 출처는 [v2.4.0 릴리스 노트](https://github.com/kubeflow/trainer/releases/tag/v2.4.0)다(모두 2026-12-30 확인).
+
+**그대로인 것**
+
+- **[근거]** torch 플러그인이 넣는 `PET_*` 다섯 개와 예약어 거절, 기본 런타임의 컨테이너 이름 `node`는 v2.4.0에서도 같다. 출처: [`torch.go`](https://github.com/kubeflow/trainer/blob/v2.4.0/pkg/runtime/framework/plugins/torch/torch.go), [`constants.go`](https://github.com/kubeflow/trainer/blob/v2.4.0/pkg/constants/constants.go)
+- **[근거]** 1.3절에 적은 JobSet의 `publishNotReadyAddresses` 기본값과 `failurePolicy` 필드는 v0.12.0과 v0.13.0의 [`jobset_types.go`](https://github.com/kubernetes-sigs/jobset/blob/v0.13.0/api/jobset/v1alpha2/jobset_types.go) diff에 나오지 않는다. 새로 생긴 JobSet `activeDeadlineSeconds`는 알파 게이트 뒤에 있고 기본은 꺼짐이다. TrainJob의 `activeDeadlineSeconds`(3.3절)와는 다른 필드다.
+
+**올리기 전에 볼 것**
+
+- **[근거]** v2.3.0 차트는 CRD를 템플릿으로 옮기면서 `helm uninstall` 때 CRD도 지우게 됐고, 그러면 클러스터의 TrainJob과 런타임이 모두 사라진다. v2.4.0은 `crds.keep=true`가 기본이라 CRD를 남긴다(BREAKING). 출처: [#4122](https://github.com/kubeflow/trainer/pull/4122), 렌더링 결과 v2.3.0의 CRD에는 `helm.sh/resource-policy`가 없고 v2.4.0의 Trainer CRD 4개에는 `keep`이 있음
+- **[추론]** 그래서 v2.3.0을 쓰는 곳은 "지우고 새로 깔기"로 올리면 안 된다. `helm upgrade`로 올린다.
+- **[근거]** Trainer 차트에 딸린 JobSet 차트는 CRD를 `crds/` 폴더에 둔다. Helm은 이 폴더의 CRD를 업그레이드하지 않는다. 출처: [JobSet v0.13.0 차트](https://github.com/kubernetes-sigs/jobset/tree/v0.13.0/charts/jobset/crds), [Helm CRD 안내](https://helm.sh/docs/chart_best_practices/custom_resource_definitions/)
+- **[추론]** `helm upgrade`만 하면 JobSet 컨트롤러는 0.13.0인데 CRD는 0.12.0으로 남는다. 새 필드(`scheduling`, `activeDeadlineSeconds`)는 모두 기본 꺼짐이라 당장 드러나지 않을 수 있지만, 아래처럼 CRD를 먼저 맞춘다.
+
+  ```bash
+  helm show crds oci://registry.k8s.io/jobset/charts/jobset --version 0.13.0 \
+    | kubectl apply --server-side --force-conflicts -f -
+  ```
+
+- **[근거]** MPI 런타임(DeepSpeed·MLX 등)으로 만들어 **suspend해 둔** TrainJob은 v2.4로 올리면 재개되지 않는다. 새 `PRTE_MCA_*` 환경 변수를 이미 만들어진 JobSet에 넣을 수 없기 때문이다. MPI 잡이 끝난 뒤 올리거나, 올린 뒤 다시 만든다.
+- **[근거]** 컨트롤러 설정의 `certManagement.webhookServiceName`·`webhookSecretName`이 `serviceName`·`secretName`으로 바뀌었다(BREAKING). 설정 파일은 엄격 모드로 읽고, 읽지 못하면 컨트롤러가 종료한다. 출처: [`config.go`](https://github.com/kubeflow/trainer/blob/v2.4.0/pkg/config/config.go) `EnableStrict`, [`main.go`](https://github.com/kubeflow/trainer/blob/v2.4.0/cmd/trainer-controller-manager/main.go)
+- **[추론]** 설정 파일을 직접 관리하면 옛 키 때문에 컨트롤러가 뜨지 않는다. Helm 값으로 옛 키를 주면 반대로 오류가 없다. v2.4.0 차트에 `webhookSecretName=my-cert`를 주고 그려 보면 설정에는 기본값 `kubeflow-trainer-webhook-cert`가 들어간다.
+- **[근거]** 런타임의 replicatedJob 이름은 20자까지다(BREAKING). TrainJob 이름도 만들 때 길이를 검사해, 생길 Pod 이름이 63자를 넘으면 거절한다. 출처: [`trainingruntime_types.go`](https://github.com/kubeflow/trainer/blob/v2.4.0/pkg/apis/trainer/v1alpha1/trainingruntime_types.go), [`runtime.go`](https://github.com/kubeflow/trainer/blob/v2.4.0/pkg/runtime/runtime.go) `MaxTrainJobNameLength`
+- **[추론]** 그 계산식(63 - replicatedJob 이름 길이 - 잡 번호 자릿수 - Pod 번호 자릿수 - 9)을 기본 `torch-distributed`에 넣으면 TrainJob 이름은 노드 10개까지 48자, 11~100개면 47자가 한도다.
+- **[근거]** 기본 `torch-distributed` 이미지가 `pytorch/pytorch:2.13.0-cuda13.0-cudnn9-runtime`에서 `2.15.0-cuda13.4-cudnn9-runtime`으로 바뀌었다. 기본 런타임은 `helm upgrade` 때마다 설치 Job이 `kubectl apply --server-side --force-conflicts`로 다시 넣는다. 출처: 두 판의 차트 렌더링
+- **[추론]** `trainer.image`를 적지 않은 새 TrainJob은 업그레이드만으로 PyTorch 2.15의 새 NCCL 구현으로 넘어간다(06절 머리). 이미지는 TrainJob에 늘 적는다. 기본 런타임을 직접 고쳐 쓰던 곳은 매니페스트에 있는 필드가 되돌아가므로 다른 이름으로 복사해 쓴다.
+
+**동작이 바뀐 것**
+
+- **[근거]** MPI에서 `trainer.image`가 launcher와 노드 양쪽에 들어간다(BREAKING). v2.3.0은 trainer 라벨이 붙은 쪽에만 넣었다. `resourcesPerNode`는 노드에 들어가고, launcher에는 `runLauncherAsNode: true`일 때만 들어간다. `command`·`args`는 launcher에만 간다. 직접 만든 이미지에는 노드용 SSH 서버도 있어야 한다. 출처: [#4301](https://github.com/kubeflow/trainer/pull/4301), [MPI 가이드](https://trainer.kubeflow.org/en/latest/user-guides/mpi.html)
+- **[근거]** Open MPI 5 이미지에서 노드 목록이 조용히 무시되던 문제를 고쳤다. 전에는 모든 rank가 launcher 하나에서 돌고도 잡이 `Complete`로 끝났다. 출처: [#4029](https://github.com/kubeflow/trainer/pull/4029)
+- **[추론]** v2.3.0 이하에서 Open MPI 5로 끝낸 멀티노드 MPI 잡은 실제로는 노드 하나에서 돌았을 수 있다. 로그의 rank별 호스트 이름을 확인한다.
+- **[근거]** `spec.trainer`를 통째로 뺀 TrainJob에도 `PET_*`가 들어간다. 전에는 빠져서 분산 잡이 rendezvous에서 실패했다. 출처: [#4082](https://github.com/kubeflow/trainer/pull/4082)
+- **[근거]** `Failed`가 된 TrainJob은 더는 되살아나지 않는다. 전에는 조정할 때마다 시한 초과가 아닌 `Failed`를 지워 JobSet을 다시 만들 수 있었다. 출처: [#3891](https://github.com/kubeflow/trainer/pull/3891)
+- **[근거]** Volcano PodGroup은 TrainJob이 끝나거나 suspend되면 지워진다. `podGroupPolicy`에 `coscheduling`과 `volcano`를 같이 쓰면 거절한다. 09절과 이어 볼 것.
+- **[근거]** `runtimePatches`로 `schedulerName`과 컨테이너 `resources`를 바꿀 수 있다. `schedulerName`은 한 번 정하면 못 바꾸고, 이것만으로 갱 스케줄링이 켜지지는 않는다. 런타임에 `podGroupPolicy`가 있으면 그 스케줄러와 맞아야 한다. 출처: [`runtime-patches.md`](https://github.com/kubeflow/trainer/blob/v2.4.0/docs/operator-guides/runtime-patches.md). 이 문서의 예시에는 컨테이너 이름 `trainer`가 아직 섞여 있어 3.2절 주의는 그대로 유효하다.
+
+**새 알파 기능(모두 기본 꺼짐)**
+
+출처는 [`features.go`](https://github.com/kubeflow/trainer/blob/v2.4.0/pkg/features/features.go)와 각 가이드다.
+
+- **[근거]** `TrainJobDynamicResourceAllocation`: `trainer.resourceClaimsPerNode`로 노드마다 `ResourceClaimTemplate`을 붙인다(05절). Kubernetes 1.34 이상과 DRA 드라이버가 필요하다. GPU 수를 claim에서 읽지 못하므로 `numProcPerNode`를 직접 적어야 하고, 안 적으면 CPU 수로 풀린다. 출처: [DRA 가이드](https://trainer.kubeflow.org/en/latest/operator-guides/dynamic-resource-allocation.html)
+- **[근거]** `TrainJobWorkloadAwareScheduling`: 런타임의 `spec.scheduling`으로 `Workload`와 `PodGroup`을 만들어 기본 스케줄러의 갱 스케줄링을 쓴다(09절). Kubernetes 1.37 이상에서 `GenericWorkload` 게이트와 `scheduling.k8s.io/v1beta1` API를 켜야 하고, API가 없는데 Trainer 게이트만 켜면 컨트롤러가 뜨지 않는다. `podGroupPolicy`와 같이 쓸 수 없다. 출처: [WAS 가이드](https://trainer.kubeflow.org/en/latest/operator-guides/workload-aware-scheduling.html). `GenericWorkload`는 Kubernetes 1.38.0에서도 베타이고 기본 꺼짐이다([`kube_features.go`](https://github.com/kubernetes/kubernetes/blob/v1.38.0/pkg/features/kube_features.go)).
+- **[근거]** `OptimizationJob`: 하이퍼파라미터 탐색용 새 CRD다. `TrainJobStatus` 게이트도 함께 켜야 한다.
+
+**네임스페이스 PSA**
+
+- **[근거]** `helm template`(네임스페이스 `kubeflow-system`, `runtimes.defaultEnabled=true`)으로 그리면 Trainer와 JobSet 컨트롤러는 `runAsNonRoot`, `allowPrivilegeEscalation: false`, `capabilities.drop: [ALL]`, `seccompProfile: RuntimeDefault`를 갖춘다. 기본 런타임을 까는 설치 Job과 삭제용 정리 Job(`docker.io/alpine:3.21`)에는 securityContext가 없고, 실행할 때 `apk add kubectl`을 한다. v2.3.0도 같다.
+- **[추론]** `kubeflow-system`에 PSA `restricted`를 강제하면 컨트롤러는 뜨지만 설치 Job의 Pod가 거절된다. `baseline`이면 통과한다. 인터넷이 막힌 클러스터에서도 이 Job이 실패한다. 두 경우 모두 `runtimes.*`를 켜지 말고 `ClusterTrainingRuntime` YAML을 직접 적용한다.
+
 ## 1. 개념
 
 06절에서 손으로 만든 것은 네 가지였다. headless Service, Indexed Job, torchrun에 넘길 노드 수·노드 번호·rank 0 주소, 그리고 "하나 죽으면 전체를 어떻게 할지". Kubeflow Trainer는 이 네 가지를 컨트롤러가 대신 만들어 준다. 이 절은 무엇을 대신해 주는지, v1과 v2가 그 일을 어떻게 다르게 나눴는지를 본다.
@@ -104,16 +156,16 @@ sequenceDiagram
 # Kubernetes >= 1.31 필요(설치 문서)
 helm install kubeflow-trainer oci://ghcr.io/kubeflow/charts/kubeflow-trainer \
   --namespace kubeflow-system --create-namespace \
-  --version 2.3.0 \
+  --version 2.4.0 \
   --set runtimes.defaultEnabled=true
 
 kubectl get pods -n kubeflow-system
 kubectl get clustertrainingruntimes
 ```
 
-- **[근거]** 이 명령은 v2.3.0 릴리스 노트 첫머리의 설치 명령 그대로다. 차트는 JobSet(v0.12.0)과 LWS(v0.8.0)를 의존성으로 함께 깔고, JobSet이 이미 있으면 `jobset.install=false`로 꺼야 한다. 기대 출력에는 `jobset-controller-manager`와 Trainer 컨트롤러 Pod가 `Running`으로 보인다. 출처: v2.3.0 릴리스 노트, `charts/kubeflow-trainer/Chart.yaml`·`values.yaml`, 설치 문서 <https://trainer.kubeflow.org/en/latest/operator-guides/installation.html> (2026-10-16 확인)
+- **[근거]** 이 명령은 v2.4.0 릴리스 노트 첫머리의 설치 명령 그대로다(2026-12-30 확인). 차트는 JobSet(v0.13.0)을 의존성으로 함께 깔고(LWS v0.8.0은 `dataCache.enabled=true`일 때만), JobSet이 이미 있으면 `jobset.install=false`로 꺼야 한다. 기대 출력에는 `jobset-controller`와 `kubeflow-trainer-controller-manager` Deployment의 Pod가(이름은 v2.4.0 차트 렌더링 기준) `Running`으로 보인다. 출처: v2.4.0 릴리스 노트, `charts/kubeflow-trainer/Chart.yaml`·`values.yaml`, 설치 문서 <https://trainer.kubeflow.org/en/latest/operator-guides/installation.html> (2026-12-30 확인)
 - **[근거]** `runtimes.defaultEnabled=true`를 주면 post-install 훅이 기본 `ClusterTrainingRuntime`들(`torch-distributed`, `deepspeed-distributed` 등)을 깐다. 안 주면 런타임이 없어서 `runtimeRef`가 가리킬 곳이 없다. 같은 설치 문서.
-- 주의: 설치 문서 본문의 예시는 2026-10-16 현재 `VERSION=v2.1.0`으로 남아 있다. 릴리스 노트의 버전을 쓴다.
+- 주의: 설치 문서의 예시 버전은 릴리스보다 늦게 바뀌곤 한다(2026-10-16에는 `v2.1.0`, 2026-12-30에는 `v2.4.0`). 릴리스 노트의 버전을 쓴다.
 
 ### 3.2 TrainJob
 
@@ -200,7 +252,7 @@ kubectl patch trainjob ddp --type=merge -p '{"spec":{"suspend":false}}'
 
 ```bash
 helm install kubeflow-trainer oci://ghcr.io/kubeflow/charts/kubeflow-trainer \
-  -n kubeflow-system --create-namespace --version 2.3.0 --set runtimes.defaultEnabled=true
+  -n kubeflow-system --create-namespace --version 2.4.0 --set runtimes.defaultEnabled=true
 
 # trainjob-ddp.yaml을 복사해 두 곳만 고친다
 #   nvidia.com/gpu: 1  →  cpu: "1"
