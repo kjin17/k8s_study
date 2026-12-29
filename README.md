@@ -58,6 +58,7 @@ Kubernetes 클러스터 **자동 설치**, **오브젝트 학습**, **애드온 
 | [`istio/`](istio/) | Istio 서비스 메시 교육 (개요, 트래픽 관리, 보안·mTLS, 관찰 가능성, 설치, Bookinfo 실습) |
 | [`karpenter/`](karpenter/) | Karpenter 노드 자동 프로비저닝 교육 (NodePool·NodeClass, 스케줄링, Disruption, Cluster Autoscaler 비교, EKS 실습) |
 | [`kuberay/`](kuberay/) | KubeRay 교육 (RayCluster, RayJob, RayService, 오토스케일링, 실습) |
+| [`cncf/`](cncf/) | CNCF 오픈소스 하나씩 소개 (Graduated·Incubating 78개 목록과 진행표, 프로젝트마다 5분 분량 한 장) |
 
 ## 🛠️ 실습 파일 (Shell Script)
 
