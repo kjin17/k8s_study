@@ -36,7 +36,7 @@
 
 - **[근거]** API는 `ray.io/v1`이고, v1.7.0에서 `ray.io/v1alpha1` 폐기가 예고됐다. 출처: <https://github.com/ray-project/kuberay/releases/tag/v1.7.0> (2026-10-17 확인)
 - **[근거]** `RayJob`의 기본 제출 방식은 `K8sJobMode`(제출용 Kubernetes Job을 따로 만든다)이고, `HTTPMode`·`InteractiveMode`·`SidecarMode`도 있다. 출처: `ray-operator/apis/ray/v1/rayjob_types.go` v1.7.1 `+kubebuilder:default:=K8sJobMode` (2026-10-17 확인)
-- 세 CRD의 기본 사용법과 v1.6·v1.7 새 기능(RayCronJob, History Server, 점진 업그레이드)은 별도 KubeRay 스터디 노트에 있다(비공개). 여기서는 GPU와 분산에 걸리는 부분만 본다.
+- 세 CRD의 기본 사용법과 v1.6·v1.7 새 기능(RayCronJob, History Server, 점진 업그레이드)은 [`kuberay/`](../kuberay/) 자료에 있다. 여기서는 GPU와 분산에 걸리는 부분만 본다.
 
 ### 1.2 GPU가 Ray에게 보이기까지: 두 겹 스케줄링
 
@@ -75,7 +75,7 @@
 
 - **[근거]** Ray는 분수 자원을 받아 여러 태스크·액터가 GPU 하나를 나눠 쓰게 한다(`num_gpus=0.25`면 넷이 동시에). 다만 "각 태스크가 자기 몫 이상의 가속기 메모리를 쓰지 않게 하는 것은 **사용자의 책임**"이다. 또 GPU 태스크가 끝나도 메모리를 놓지 않는 문제 때문에 GPU 태스크 사이의 워커 프로세스 재사용을 기본으로 끈다. 출처: <https://docs.ray.io/en/releases-2.59.0/ray-core/scheduling/accelerators.html> "Fractional Accelerators" (2026-10-17 확인)
 - **[추론]** Ray의 분수 GPU는 04절의 time-slicing과 같은 성격이다. 스케줄러의 장부만 나눌 뿐 메모리·장애 격리가 없다. 다른 점은 장부를 쥔 곳이 Kubernetes가 아니라 Ray라는 것이고, 그래서 Kubernetes 쪽 쿼터·감시에는 "GPU 1장"으로만 보인다. 격리가 필요하면 MIG(04절)로 Pod 단위에서 나눈다.
-- Serve 오토스케일링 파라미터 이름 변경(`target_ongoing_requests`, `max_ongoing_requests` 기본값)은 KubeRay 스터디 노트의 2026-10 업데이트에 정리돼 있다(비공개).
+- Serve 오토스케일링 파라미터 이름 변경(`target_ongoing_requests`, `max_ongoing_requests` 기본값)은 [`kuberay/updates/2026-10.md`](../kuberay/updates/2026-10.md)에 정리돼 있다.
 
 ### 1.5 오토스케일링과 GPU 비용
 
@@ -300,7 +300,7 @@ kubectl patch node $NODE --subresource=status --type=json \
 - 09절: KubeRay의 `batchScheduler`(Volcano·YuniKorn·scheduler-plugins·KAI)와 `ray.io/gang-scheduling-enabled` 라벨, Kueue의 RayJob·RayCluster 지원. Ray placement group은 Ray 안에서만 all-or-nothing이라, Kubernetes 쪽에서 워커 Pod가 일부만 떠서 GPU를 쥔 채 기다리는 문제는 그대로 남는다(추론).
 - 10절: Ray Train의 `NCCL_SOCKET_IFNAME`을 runtime env로 넘기는 법(using-accelerators 문서)과 RDMA 보조 네트워크
 - 12절: Ray 대시보드·History Server와 dcgm-exporter를 같이 보는 법
-- 별도 스터디 노트(비공개): KubeRay 스터디 01~06장(CRD 기본, RayService, 오토스케일링 실습)과 2026-10 업데이트. 이 절은 거기 있는 일반 예제를 다시 적지 않았다.
+- 이 리포의 [`kuberay/`](../kuberay/): KubeRay 교육 01~06장(CRD 기본, RayService, 오토스케일링 실습)과 2026-10 업데이트. 이 절은 거기 있는 일반 예제를 다시 적지 않았다.
 
 ## 8. 출처 (모두 2026-10-17 확인)
 
