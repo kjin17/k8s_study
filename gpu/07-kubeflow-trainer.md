@@ -1,6 +1,6 @@
 # 07. Kubeflow Trainer: TrainJob(v2)와 PyTorchJob·MPIJob(v1)
 
-> [목차로](CURRICULUM.md) · 작성 2026-10-16 · 기준 버전: Kubeflow Trainer v2.3.0(2026-08-07, `v2.3.0` 태그 소스), Training Operator v1.9.4(2026-08-18, `v1.9.4` 태그 소스), JobSet v0.12.0(Trainer 차트 의존성), PyTorch 2.14
+> [목차로](CURRICULUM.md) · 작성 2026-10-16 · 기준 버전: Kubeflow Trainer v2.3.0(2026-08-07, `v2.3.0` 태그 소스), Training Operator v1.9.4(2026-08-18, `v1.9.4` 태그 소스), JobSet v0.12.0(Trainer v2.3.0 차트 의존성), PyTorch 2.14
 > **[근거]** 출처에 그대로 있는 내용, **[추론]** 여러 출처를 엮어 내린 결론.
 > 링크 판: Trainer 문서 사이트는 판별 문서를 공개하지 않아(Read the Docs 활성 판 목록은 `latest` 와 빌드되지 않은 `v2.2.1` 뿐, `/en/v2.3.0/`·`/en/v2.2.1/` 404, 2026-11-18 확인) `trainer.kubeflow.org/en/latest/` 링크는 main 브랜치 기준 문서다. v2.3.0 기준 내용은 GitHub `kubeflow/trainer` 의 `v2.3.0` 태그 `docs/` 로 확인한다.
 > 앞 절: [06. 멀티노드 분산 학습 기초](06-multinode-ddp-basics.md)
@@ -16,7 +16,7 @@
 
 **올리기 전에 볼 것**
 
-- **[근거]** v2.3.0 차트는 CRD를 템플릿으로 옮기면서 `helm uninstall` 때 CRD도 지우게 됐고, 그러면 클러스터의 TrainJob과 런타임이 모두 사라진다. v2.4.0은 `crds.keep=true`가 기본이라 CRD를 남긴다(BREAKING). 출처: [#4122](https://github.com/kubeflow/trainer/pull/4122), 렌더링 결과 v2.3.0의 CRD에는 `helm.sh/resource-policy`가 없고 v2.4.0의 Trainer CRD 4개에는 `keep`이 있음
+- **[근거]** v2.3.0 차트는 CRD를 템플릿으로 옮기면서 `helm uninstall` 때 CRD도 지우게 됐고, 그러면 클러스터의 TrainJob과 런타임이 모두 사라진다. v2.4.0은 `crds.keep=true`가 기본이라 CRD를 남긴다(BREAKING). 출처: [#4122](https://github.com/kubeflow/trainer/pull/4122), 렌더링 결과 v2.3.0의 CRD에는 `helm.sh/resource-policy`가 없고 v2.4.0의 Trainer CRD 4개에는 `keep`이 있음. 다만 v2.4.0에서도 차트가 깐 기본 런타임은 `helm uninstall` 때 정리 Job(pre-delete 훅)이 지운다.
 - **[추론]** 그래서 v2.3.0을 쓰는 곳은 "지우고 새로 깔기"로 올리면 안 된다. `helm upgrade`로 올린다.
 - **[근거]** Trainer 차트에 딸린 JobSet 차트는 CRD를 `crds/` 폴더에 둔다. Helm은 이 폴더의 CRD를 업그레이드하지 않는다. 출처: [JobSet v0.13.0 차트](https://github.com/kubernetes-sigs/jobset/tree/v0.13.0/charts/jobset/crds), [Helm CRD 안내](https://helm.sh/docs/chart_best_practices/custom_resource_definitions/)
 - **[추론]** `helm upgrade`만 하면 JobSet 컨트롤러는 0.13.0인데 CRD는 0.12.0으로 남는다. 새 필드(`scheduling`, `activeDeadlineSeconds`)는 모두 기본 꺼짐이라 당장 드러나지 않을 수 있지만, 아래처럼 CRD를 먼저 맞춘다.
@@ -42,7 +42,7 @@
 - **[근거]** `spec.trainer`를 통째로 뺀 TrainJob에도 `PET_*`가 들어간다. 전에는 빠져서 분산 잡이 rendezvous에서 실패했다. 출처: [#4082](https://github.com/kubeflow/trainer/pull/4082)
 - **[근거]** `Failed`가 된 TrainJob은 더는 되살아나지 않는다. 전에는 조정할 때마다 시한 초과가 아닌 `Failed`를 지워 JobSet을 다시 만들 수 있었다. 출처: [#3891](https://github.com/kubeflow/trainer/pull/3891)
 - **[근거]** Volcano PodGroup은 TrainJob이 끝나거나 suspend되면 지워진다. `podGroupPolicy`에 `coscheduling`과 `volcano`를 같이 쓰면 거절한다. 09절과 이어 볼 것.
-- **[근거]** `runtimePatches`로 `schedulerName`과 컨테이너 `resources`를 바꿀 수 있다. `schedulerName`은 한 번 정하면 못 바꾸고, 이것만으로 갱 스케줄링이 켜지지는 않는다. 런타임에 `podGroupPolicy`가 있으면 그 스케줄러와 맞아야 한다. 출처: [`runtime-patches.md`](https://github.com/kubeflow/trainer/blob/v2.4.0/docs/operator-guides/runtime-patches.md). 이 문서의 예시에는 컨테이너 이름 `trainer`가 아직 섞여 있어 3.2절 주의는 그대로 유효하다.
+- **[근거]** `runtimePatches`로 `schedulerName`과 컨테이너 `resources`를 바꿀 수 있다. `node` 컨테이너의 requests·limits는 `trainer.resourcesPerNode`가 패치 위에 덮인다. `schedulerName`은 한 번 정하면 못 바꾸고, 이것만으로 갱 스케줄링이 켜지지는 않는다. 런타임에 `podGroupPolicy`가 있으면 그 스케줄러와 맞아야 한다. 출처: [`runtime-patches.md`](https://github.com/kubeflow/trainer/blob/v2.4.0/docs/operator-guides/runtime-patches.md). 이 문서의 예시에는 컨테이너 이름 `trainer`가 아직 섞여 있어 3.2절 주의는 그대로 유효하다.
 
 **새 알파 기능(모두 기본 꺼짐)**
 
@@ -163,8 +163,8 @@ kubectl get pods -n kubeflow-system
 kubectl get clustertrainingruntimes
 ```
 
-- **[근거]** 이 명령은 v2.4.0 릴리스 노트 첫머리의 설치 명령 그대로다(2026-12-30 확인). 차트는 JobSet(v0.13.0)을 의존성으로 함께 깔고(LWS v0.8.0은 `dataCache.enabled=true`일 때만), JobSet이 이미 있으면 `jobset.install=false`로 꺼야 한다. 기대 출력에는 `jobset-controller`와 `kubeflow-trainer-controller-manager` Deployment의 Pod가(이름은 v2.4.0 차트 렌더링 기준) `Running`으로 보인다. 출처: v2.4.0 릴리스 노트, `charts/kubeflow-trainer/Chart.yaml`·`values.yaml`, 설치 문서 <https://trainer.kubeflow.org/en/latest/operator-guides/installation.html> (2026-12-30 확인)
-- **[근거]** `runtimes.defaultEnabled=true`를 주면 post-install 훅이 기본 `ClusterTrainingRuntime`들(`torch-distributed`, `deepspeed-distributed` 등)을 깐다. 안 주면 런타임이 없어서 `runtimeRef`가 가리킬 곳이 없다. 같은 설치 문서.
+- **[근거]** 이 명령은 v2.4.0 릴리스 노트 첫머리의 설치 명령 그대로다(2026-12-30 확인). 차트는 JobSet(v0.13.0)을 의존성으로 함께 깔고, JobSet이 이미 있으면 `jobset.install=false`로 꺼야 한다. LWS(v0.8.0)는 기본값에선 깔리지 않는다. `dataCache.lws.install`을 적으면 그 값을 따르고, 적지 않으면 `dataCache.enabled`를 따른다(v2.4.0 BREAKING, [#4120](https://github.com/kubeflow/trainer/pull/4120)). LWS가 이미 있는데 data cache를 켜면 `dataCache.lws.install=false`를 준다. 기대 출력에는 `jobset-controller`와 `kubeflow-trainer-controller-manager` Deployment의 Pod가(이름은 v2.4.0 차트 렌더링 기준) `Running`으로 보인다. 출처: v2.4.0 릴리스 노트, `charts/kubeflow-trainer/Chart.yaml`·`values.yaml`, 설치 문서 <https://trainer.kubeflow.org/en/latest/operator-guides/installation.html> (2026-12-30 확인)
+- **[근거]** `runtimes.defaultEnabled=true`를 주면 post-install·post-upgrade 훅이 기본 `ClusterTrainingRuntime`들(`torch-distributed`, `deepspeed-distributed` 등)을 깐다. 안 주면 런타임이 없어서 `runtimeRef`가 가리킬 곳이 없다. 같은 설치 문서.
 - 주의: 설치 문서의 예시 버전은 릴리스보다 늦게 바뀌곤 한다(2026-10-16에는 `v2.1.0`, 2026-12-30에는 `v2.4.0`). 릴리스 노트의 버전을 쓴다.
 
 ### 3.2 TrainJob
