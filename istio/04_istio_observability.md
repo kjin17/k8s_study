@@ -88,6 +88,9 @@ istioctl dashboard jaeger      # http://localhost:16686
 ```
 
 **Trace 샘플링 설정:**
+
+> ⚠️ 아래 YAML 과 4절의 액세스 로그 YAML 은 **그대로 `kubectl apply` 하지 않는다.** `mesh` 는 여러 줄짜리 문자열 하나라서, 적용하면 안에 있던 다른 설정이 모두 사라진다. 두 예시를 차례로 적용해도 앞의 것이 지워진다. 합치는 방법은 4절 끝에 있다. (2026-12-30 덧붙임)
+
 ```yaml
 # 100% 샘플링 (개발용)
 apiVersion: v1
@@ -130,6 +133,36 @@ data:
     accessLogFile: /dev/stdout
     accessLogEncoding: JSON
 ```
+
+**두 설정을 안전하게 켜는 방법** (2026-12-30 덧붙임)
+
+```bash
+# 방법 1: 설치할 때 쓴 옵션에 덧붙여 다시 설치 (나머지 mesh 설정이 유지된다)
+# 설치 때 준 옵션을 빠뜨리면 그 설정은 기본값으로 돌아간다
+istioctl install <설치할 때 쓴 옵션> \
+  --set meshConfig.accessLogFile=/dev/stdout \
+  --set meshConfig.accessLogEncoding=JSON \
+  --set meshConfig.enableTracing=true \
+  --set meshConfig.defaultConfig.tracing.sampling=100
+
+# 샘플링(defaultConfig)은 프록시를 다시 띄워야 반영된다
+kubectl rollout restart deployment -n <namespace>
+
+# 방법 2: 액세스 로그만 켤 때 공식 문서가 권하는 Telemetry API
+kubectl apply -f - <<EOF
+apiVersion: telemetry.istio.io/v1
+kind: Telemetry
+metadata:
+  name: mesh-default
+  namespace: istio-system
+spec:
+  accessLogging:
+    - providers:
+        - name: envoy
+EOF
+```
+
+출처: istio.io [Envoy Access Logs](https://istio.io/latest/docs/tasks/observability/logs/access-log/), [Configure tracing using MeshConfig and Pod annotations](https://istio.io/latest/docs/tasks/observability/distributed-tracing/mesh-and-proxy-config/) [근거]
 
 ```bash
 # Envoy 액세스 로그 확인

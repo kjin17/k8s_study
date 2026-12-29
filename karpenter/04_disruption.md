@@ -97,6 +97,8 @@ disruption:
 
 > 여러 줄이 동시에 걸리면 **가장 작은 값**이 적용된다. 그래서 늘 켜진 `10%`·`5` 위에 주말용 `20%` 를 더해도 주말에 더 빨라지지 않는다. 주말에 풀고 싶으면 평일 쪽을 `schedule` 로 조인다. (2026-12-29 정정) [근거]
 
+> ⚠️ **예산은 `expireAfter` 만료를 막지 않는다.** 예산이 막는 것은 드리프트·빈 노드 정리·통합·노드 복구뿐이고, 수명이 다한 노드는 업무 시간이어도 바로 드레인을 시작한다. `expireAfter` 를 적지 않아도 기본값이 720h 다. 업무 시간을 꼭 지켜야 하면 `expireAfter: Never` 로 두고 AMI 교체는 예산이 적용되는 드리프트에 맡기는 방법이 있다 [추론]. (2026-12-30 확인, 출처: [Karpenter 문서 Disruption](https://karpenter.sh/docs/concepts/disruption/)) [근거]
+
 ---
 
 ## Pod 수준 Disruption 제어
@@ -207,7 +209,7 @@ spec:
 
 ### 예산(budgets)의 reasons
 
-예산 한 줄을 특정 사유에만 걸 수 있다. 사유는 `Drifted`, `Underutilized`, `Empty`, `Unhealthy`(노드 자동 복구) 네 가지이고, reasons 를 비우면 전부에 적용된다. 여러 줄이 걸리면 그 사유에 해당하는 줄들 중 최솟값을 쓴다 [근거].
+예산 한 줄을 특정 사유에만 걸 수 있다. 사유는 `Drifted`, `Underutilized`, `Empty`, `Unhealthy`(노드 자동 복구) 네 가지이고, ~~reasons 를 비우면 전부에 적용된다~~ → reasons 를 비우면 **1.15 에서는 네 가지 전부**, **1.16 부터는 `Unhealthy` 를 뺀 세 가지**에 적용된다. 1.16 에서 노드 자동 복구까지 막거나 늦추려면 `Unhealthy` 를 직접 적는다 (2026-12-30 확인, [업그레이드 가이드](https://karpenter.sh/docs/upgrading/upgrade-guide/) 1.16.0 절). 여러 줄이 걸리면 그 사유에 해당하는 줄들 중 최솟값을 쓴다 [근거].
 
 ```yaml
 disruption:

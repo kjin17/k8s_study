@@ -162,8 +162,9 @@ kubectl get rayjob
 kubectl describe rayjob ml-training-job
 
 # 로그 확인
-kubectl logs -l job-name=ml-training-job
-kubectl logs $(kubectl get pod -l ray.io/job-name=ml-training-job -o name)
+kubectl logs -l job-name=ml-training-job --tail=-1
+# ~~kubectl logs $(kubectl get pod -l ray.io/job-name=ml-training-job -o name)~~
+#   → KubeRay 에 없는 라벨이다. 위의 job-name(제출용 쿠버네티스 Job 이름 = RayJob 이름)을 쓴다 (2026-12-30 정정, v1.8.0 constant.go)
 
 # Ray Dashboard에서 확인
 kubectl port-forward svc/ml-training-job-raycluster-head-svc 8265:8265

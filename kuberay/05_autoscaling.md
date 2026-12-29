@@ -84,6 +84,10 @@ workerGroupSpecs:
 
 ```python
 @serve.deployment(
+    # max_ongoing_requests 는 target 보다 20~50% 높게 (기본값 Ray 2.32 부터 100 → 5)
+    # 2026-12-30 정정: autoscaling_config 안이 아니라 여기에 적는다.
+    #   안에 넣으면 오류 없이 무시되고 기본값 5 로 돈다 (Ray 2.61.0 에서 실측)
+    max_ongoing_requests=13,
     autoscaling_config={
         "min_replicas": 1,
         "initial_replicas": 2,
@@ -92,12 +96,10 @@ workerGroupSpecs:
         # ~~"target_num_ongoing_requests_per_replica": 10~~ → "target_ongoing_requests": 10
         # (2026-10-09 확인, docs.ray.io Advanced Ray Serve Autoscaling — 최신 문서엔 새 이름만, 기본값은 Ray 2.32 부터 2)
         "target_ongoing_requests": 10,
-        # max_ongoing_requests 는 target 보다 20~50% 높게 (기본값 Ray 2.32 부터 100 → 5)
-        "max_ongoing_requests": 13,
         # 스케일 업/다운 지연 (초)
         "upscale_delay_s": 30,
         "downscale_delay_s": 300,
-    }
+    },
 )
 class MyService:
     pass

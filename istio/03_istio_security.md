@@ -177,9 +177,13 @@ spec:
 ## 보안 설정 확인 명령어
 
 ```bash
-# mTLS 상태 확인
-istioctl x check-inject -n default
-istioctl authn tls-check <pod-name>.<namespace>
+# mTLS 상태 확인 ("Workload mTLS mode: STRICT" 처럼 파드에 실제로 적용되는 모드가 나온다)
+# ~~istioctl authn tls-check <pod-name>.<namespace>~~ → 지금 istioctl 에는 없는 명령 (2026-12-30 확인, istio.io istioctl 명령 문서)
+istioctl x describe pod <pod-name>.<namespace>
+
+# 사이드카 주입 여부 확인 (mTLS 확인이 아니다)
+# ~~istioctl x check-inject -n default~~ → 대상을 지정해야 한다
+istioctl x check-inject deployment/<name> -n default
 
 # 인증서 확인
 kubectl exec <pod> -c istio-proxy -- openssl s_client -connect <service>:80

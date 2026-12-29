@@ -155,9 +155,13 @@ spec:
 ```python
 from ray import serve
 from fastapi import FastAPI
+from pydantic import BaseModel
 from transformers import pipeline
 
 app = FastAPI()
+
+class PredictRequest(BaseModel):
+    text: str
 
 @serve.deployment(
     num_replicas=2,
@@ -174,8 +178,10 @@ class MyModel:
         self.model = pipeline("text-classification", model="distilbert-base-uncased")
 
     @app.post("/predict")
-    def predict(self, text: str):
-        return self.model(text)
+    # ~~def predict(self, text: str)~~ → FastAPI 는 str 인자를 쿼리로 읽어서, 아래 curl 처럼
+    #   JSON 본문을 보내면 422 가 난다 (2026-12-30 정정, FastAPI 0.170.3 에서 실측)
+    def predict(self, req: PredictRequest):
+        return self.model(req.text)
 
     @app.get("/health")
     def health(self):

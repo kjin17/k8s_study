@@ -86,7 +86,8 @@ spec:
   host: reviews
   trafficPolicy:
     loadBalancer:
-      simple: LEAST_CONN       # ROUND_ROBIN, RANDOM, LEAST_CONN
+      simple: LEAST_REQUEST    # ROUND_ROBIN, RANDOM, LEAST_REQUEST, PASSTHROUGH
+                               # ~~LEAST_CONN~~ → 폐기 예정 이름 (2026-12-30 확인, istio.io DestinationRule 문서)
   subsets:
     - name: v1
       labels:

@@ -172,9 +172,10 @@ spec:
         kmsKeyID: "arn:aws:kms:..."  # 선택
 
   # User Data (노드 초기화 스크립트)
+  # ~~max_map_count~~ → vm.max_map_count (2026-12-30 정정: 커널 파라미터 이름에 vm. 이 붙어야 적용된다)
   userData: |
     #!/bin/bash
-    echo "max_map_count=262144" >> /etc/sysctl.d/99-custom.conf
+    echo "vm.max_map_count=262144" >> /etc/sysctl.d/99-custom.conf
     sysctl -p /etc/sysctl.d/99-custom.conf
 
   # 태그 (생성되는 EC2 인스턴스에 적용)

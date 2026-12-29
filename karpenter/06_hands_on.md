@@ -11,8 +11,9 @@
 
 export CLUSTER_NAME="karpenter-lab"
 export AWS_REGION="ap-northeast-2"
-export KARPENTER_VERSION="1.0.0"   # 원문 보존(1.0 은 지원 종료). 2026-12-24 확인: 최신 1.15.5, LTS 는 1.14.5(2027-07까지)·1.9.5(2027-02까지)
-                                   #   새로 할 땐 이 중에서 고른다. 상세는 updates/2026-12.md
+export KARPENTER_VERSION="1.16.0"  # ~~1.0.0~~(지원 종료) → 2026-12-30 확인: 최신 1.16.0, LTS 는 1.14.5(2027-07까지)·1.9.6(2027-02까지)
+                                   #   아래 IAM 정책 이름은 1.16.0 템플릿 기준이다. 다른 판을 쓰면 그 판의 Getting Started 를 본다
+export K8S_VERSION="1.36"          # ~~1.30~~ → Karpenter 1.16 은 쿠버네티스 1.32 이상만 지원
 export AWS_ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
 ```
 
@@ -20,48 +21,62 @@ export AWS_ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output tex
 
 ## 실습 1: EKS 클러스터 + Karpenter 설치
 
-> ⚠️ 아래 명령은 흐름을 보기 위한 예시이고 그대로는 끝까지 돌지 않는다(2026-12-29 확인, 실행해 보지는 않음). 노드 역할(`KarpenterNodeRole-…`)은 IRSA 가 아니라 **EC2 가 맡는 IAM 역할**이어야 하고, `karpenter-controller-policy.json` 과 인터럽션 큐를 만드는 단계도 빠져 있다. 실제 설치는 공식 [Getting Started](https://karpenter.sh/docs/getting-started/getting-started-with-karpenter/) 의 CloudFormation 절차를 따른다.
+> 2026-12-30 정정: IAM·큐·클러스터 생성 단계를 공식 [Getting Started](https://karpenter.sh/docs/getting-started/getting-started-with-karpenter/)(v1.16.0) 절차로 바꿨다. ~~노드 역할을 `eksctl create iamserviceaccount`(IRSA)로 만들고 `karpenter-controller-policy.json` 을 직접 넣던 옛 단계~~ 는 그대로는 끝까지 돌지 않는다. 노드 역할(`KarpenterNodeRole-…`)은 **EC2 가 맡는 역할**이어야 하고, 컨트롤러 정책과 인터럽션 큐도 먼저 있어야 한다. 셋 다 공식 CloudFormation 템플릿이 만든다 [근거]. 공식 절차에서 Zonal Shift 와 kube-scheduler 설정은 뺐고, 네임스페이스와 노드 크기는 이 실습 값을 그대로 뒀다. 실제 계정에서 실행해 보지는 않았다.
 
 ```bash
-# EKS 클러스터 생성 (Karpenter 전용 노드 없이)
-eksctl create cluster \
-  --name ${CLUSTER_NAME} \
-  --region ${AWS_REGION} \
-  --version 1.30 \
-  --nodegroup-name system \
-  --node-type t3.medium \
-  --nodes 2 \
-  --nodes-min 2 \
-  --nodes-max 2 \
-  --managed
+# 1) 노드 역할, 컨트롤러 정책, 인터럽션 SQS 큐(이름 = 클러스터 이름) 생성
+export TEMPOUT="$(mktemp)"
+curl -fsSL "https://raw.githubusercontent.com/aws/karpenter-provider-aws/v${KARPENTER_VERSION}/website/content/en/preview/getting-started/getting-started-with-karpenter/cloudformation.yaml" > "${TEMPOUT}" \
+&& aws cloudformation deploy \
+  --stack-name "Karpenter-${CLUSTER_NAME}" \
+  --template-file "${TEMPOUT}" \
+  --capabilities CAPABILITY_NAMED_IAM \
+  --parameter-overrides "ClusterName=${CLUSTER_NAME}"
 
-# Karpenter IAM 정책 생성
-aws iam create-policy \
-  --policy-name "KarpenterControllerPolicy-${CLUSTER_NAME}" \
-  --policy-document file://karpenter-controller-policy.json
+# 2) EKS 클러스터 생성 (컨트롤러 권한은 EKS Pod Identity 로 연결)
+#    metadata.tags 의 karpenter.sh/discovery 는 실습 2 의 서브넷·보안 그룹 선택에 쓰인다
+eksctl create cluster -f - <<EOF
+apiVersion: eksctl.io/v1alpha5
+kind: ClusterConfig
+metadata:
+  name: ${CLUSTER_NAME}
+  region: ${AWS_REGION}
+  version: "${K8S_VERSION}"
+  tags:
+    karpenter.sh/discovery: ${CLUSTER_NAME}
+iam:
+  withOIDC: true
+  podIdentityAssociations:
+    - namespace: karpenter
+      serviceAccountName: karpenter
+      roleName: ${CLUSTER_NAME}-karpenter
+      permissionPolicyARNs:
+        - arn:aws:iam::${AWS_ACCOUNT_ID}:policy/KarpenterControllerNodeLifecyclePolicy-${CLUSTER_NAME}
+        - arn:aws:iam::${AWS_ACCOUNT_ID}:policy/KarpenterControllerIAMIntegrationPolicy-${CLUSTER_NAME}
+        - arn:aws:iam::${AWS_ACCOUNT_ID}:policy/KarpenterControllerEKSIntegrationPolicy-${CLUSTER_NAME}
+        - arn:aws:iam::${AWS_ACCOUNT_ID}:policy/KarpenterControllerInterruptionPolicy-${CLUSTER_NAME}
+        - arn:aws:iam::${AWS_ACCOUNT_ID}:policy/KarpenterControllerResourceDiscoveryPolicy-${CLUSTER_NAME}
+iamIdentityMappings:
+  - arn: "arn:aws:iam::${AWS_ACCOUNT_ID}:role/KarpenterNodeRole-${CLUSTER_NAME}"
+    username: system:node:{{EC2PrivateDNSName}}
+    groups:
+      - system:bootstrappers
+      - system:nodes
+managedNodeGroups:
+  - name: system
+    amiFamily: AmazonLinux2023
+    instanceType: t3.medium
+    desiredCapacity: 2
+    minSize: 2
+    maxSize: 2
+addons:
+  - name: eks-pod-identity-agent
+EOF
 
-# IRSA 생성
-eksctl create iamserviceaccount \
-  --name karpenter \
-  --namespace karpenter \
-  --cluster ${CLUSTER_NAME} \
-  --role-name "KarpenterControllerRole-${CLUSTER_NAME}" \
-  --attach-policy-arn "arn:aws:iam::${AWS_ACCOUNT_ID}:policy/KarpenterControllerPolicy-${CLUSTER_NAME}" \
-  --approve
+# 3) 이 계정에서 Spot 을 처음 쓴다면 서비스 연결 역할 생성 (이미 있으면 오류가 나도 괜찮다)
+aws iam create-service-linked-role --aws-service-name spot.amazonaws.com || true
 
-# Karpenter 노드용 인스턴스 프로파일
-eksctl create iamserviceaccount \
-  --name karpenter-node \
-  --namespace karpenter \
-  --cluster ${CLUSTER_NAME} \
-  --role-name "KarpenterNodeRole-${CLUSTER_NAME}" \
-  --attach-policy-arn arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy \
-  --attach-policy-arn arn:aws:iam::aws:policy/AmazonEKS_CNI_Policy \
-  --attach-policy-arn arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly \
-  --attach-policy-arn arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore \
-  --approve
-
-# Karpenter 설치
+# 4) Karpenter 설치
 helm registry logout public.ecr.aws
 
 helm upgrade --install karpenter \
@@ -70,7 +85,6 @@ helm upgrade --install karpenter \
   --namespace karpenter --create-namespace \
   --set "settings.clusterName=${CLUSTER_NAME}" \
   --set "settings.interruptionQueue=${CLUSTER_NAME}" \
-  --set "serviceAccount.annotations.eks\.amazonaws\.com/role-arn=arn:aws:iam::${AWS_ACCOUNT_ID}:role/KarpenterControllerRole-${CLUSTER_NAME}" \
   --set controller.resources.requests.cpu=1 \
   --set controller.resources.requests.memory=1Gi \
   --wait
@@ -95,10 +109,10 @@ spec:
     - alias: al2023@latest
   subnetSelectorTerms:
     - tags:
-        kubernetes.io/cluster/${CLUSTER_NAME}: owned
+        karpenter.sh/discovery: ${CLUSTER_NAME}   # 실습 1 의 클러스터 태그와 같은 값
   securityGroupSelectorTerms:
     - tags:
-        kubernetes.io/cluster/${CLUSTER_NAME}: owned
+        karpenter.sh/discovery: ${CLUSTER_NAME}
   role: "KarpenterNodeRole-${CLUSTER_NAME}"
   tags:
     Name: "karpenter-node"
@@ -291,13 +305,22 @@ kubectl describe nodepool default | grep -A5 "Resources"
 # Karpenter 이벤트 확인
 kubectl get events -n karpenter --sort-by='.lastTimestamp'
 
-# 노드 강제 교체 (Drift 트리거)
-kubectl annotate nodepool default \
-  karpenter.sh/do-not-disrupt=false --overwrite
+# 노드 강제 교체
+# ~~kubectl annotate nodepool default karpenter.sh/do-not-disrupt=false --overwrite~~
+#   → NodePool 자체의 어노테이션은 드리프트 비교 대상이 아니라서 노드가 바뀌지 않는다 (2026-12-30 정정)
+# 하나만: 드레인한 뒤 인스턴스까지 종료한다. 수동 삭제라 disruption 예산은 적용되지 않는다
+kubectl delete nodeclaim <nodeclaim-name>
+# 전체를 드리프트로: spec.template 을 바꾸면 기존 노드가 Drifted 가 되고 예산 안에서 차례로 교체된다
+kubectl patch nodepool default --type merge \
+  -p '{"spec":{"template":{"metadata":{"annotations":{"example.com/rotate":"1"}}}}}'
 
 # 실습 정리
 kubectl delete deployment inflate spot-workload
 kubectl delete nodepool default spot-pool
 kubectl delete ec2nodeclass default
+helm uninstall karpenter --namespace karpenter
+aws cloudformation delete-stack --stack-name "Karpenter-${CLUSTER_NAME}"   # 실습 1 에서 만든 역할·정책·큐
 eksctl delete cluster --name ${CLUSTER_NAME}
 ```
+
+> 수동 삭제와 드리프트의 근거: [Karpenter 문서 Disruption](https://karpenter.sh/docs/concepts/disruption/) 의 Manual Methods·Drift 절, 코어 v1.16.0 `pkg/apis/v1/nodepool.go` 의 `Hash()`(`spec.template` 으로 해시를 만든다) [근거] (2026-12-30 확인)
