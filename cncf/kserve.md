@@ -129,7 +129,7 @@ curl -s -H 'Content-Type: application/json' \
 | vLLM | LLM 추론 엔진 | 경쟁이 아니라 부품이다. KServe가 vLLM이 든 Pod를 배포하고 관리한다 [근거: 1, 14] |
 | llm-d | Kubernetes용 분산 LLM 서빙 틀 | `LLMInferenceService`가 llm-d를 바탕으로 만들어졌다 [근거: 8] |
 | KubeRay `RayService` | Ray 클러스터를 띄우고 그 위에 Ray Serve 앱을 올림 | 서빙 로직을 파이썬 코드로 짜거나 이미 Ray를 쓰면 이쪽, 모델 파일만 주고 표준 API를 받고 싶으면 KServe가 자연스럽다 **[추론]**. 자세히: [`../kuberay/04_rayservice.md`](../kuberay/04_rayservice.md) |
-| Knative Serving | 요청 수에 따라 늘고 주는 범용 앱 실행 | KServe Knative 모드의 바탕이다. 모델 내려받기나 추론 형식은 KServe가 더한다 [근거: 6, 7] |
+| Knative Serving | 요청 수에 따라 늘고 주는 범용 앱 실행 | KServe Knative 모드의 바탕이다. 모델 내려받기나 추론 형식은 KServe가 더한다 [근거: 6, 7, 19] |
 
 ## VKS 애드온에 있나
 
