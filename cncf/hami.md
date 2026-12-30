@@ -51,7 +51,7 @@ flowchart LR
 
 전제는 이렇다. 드라이버와 Container Toolkit은 NVIDIA GPU Operator가 관리한다. 호스트에 직접 깔았다면 값이 달라지므로 HAMi 준비 문서의 표를 본다. [근거: 9]
 
-- **Kubernetes 1.32~1.36.** HAMi 자체는 1.23 이상이면 되지만, HAMi 문서가 예로 드는 GPU Operator v26.3.3의 검증 범위가 여기까지다. 운영체제마다 범위가 조금 다르니 지원표를 함께 본다. [근거: 9, 10]
+- **Kubernetes 1.32~1.36.** HAMi 자체는 1.23 이상이면 되지만, HAMi 문서가 예로 드는 GPU Operator v26.3.3의 검증 범위가 여기까지다. 배포판에 따라 다른 곳도 있으니(예: Canonical MicroK8s는 1.33~1.35) 지원표를 함께 본다. [근거: 9, 10]
 - **네임스페이스 두 개에 `privileged` 라벨.** 렌더링해 보니 HAMi device plugin은 `privileged: true`, `hostPID: true`, `hostPath` 볼륨을 쓴다. Pod Security Admission이 baseline이나 restricted를 강제하는 클러스터라면 라벨이 없을 때 이 Pod가 거부된다. GPU Operator도 같은 라벨을 요구한다. [근거: 10, 11, 12] 기본 개념은 [`../podsecurity_admission.md`](../podsecurity_admission.md)에 있다.
 
 ```bash
@@ -148,7 +148,7 @@ kubectl exec -n hami-test gpu-pod -- nvidia-smi    # 전체 메모리가 3000MiB
 
 이름이 비슷한 **NVIDIA vGPU**와는 다른 것이다. NVIDIA vGPU는 GPU 한 장을 여러 가상 머신이 함께 쓰게 하는 NVIDIA 소프트웨어이고 [근거: 19], HAMi 문서에서 말하는 vGPU는 컨테이너가 받는 GPU 몫을 가리킨다. [근거: 13]
 
-HAMi-DRA는 Kubernetes 1.34 이상, `DRAConsumableCapacity` 기능 게이트, CDI, cert-manager가 필요하다. 이 게이트는 1.34와 1.35에서는 기본으로 꺼져 있고 1.36부터 켜져 있다. 조건이 하나라도 빠지면 이 글에서 설명한 기본 방식을 쓴다. [근거: 17, 18]
+HAMi-DRA는 Kubernetes 1.34 이상, `DRAConsumableCapacity` 기능 게이트, CDI가 필요하고, 웹훅 인증서용으로 cert-manager를 깔거나 인증서를 직접 넣는다. 이 게이트는 1.34와 1.35에서는 기본으로 꺼져 있고 1.36부터 켜져 있다. 조건이 하나라도 빠지면 이 글에서 설명한 기본 방식을 쓴다. [근거: 17, 18]
 
 ## VKS 애드온에 있나
 
