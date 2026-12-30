@@ -2,13 +2,13 @@
 
 > 커리큘럼: [CURRICULUM.md](CURRICULUM.md) · 앞 절: [17. SR-IOV Network Device Plugin](17-sriov-network-device-plugin.md) · 작성 2026-11-13
 > 등급: **[근거]** 출처에 그대로 있는 것, **[추론]** 여러 출처를 엮어 직접 내린 결론.
-> 기준 판: VKS Add-ons `3.8.0+20261021` (9.1 VKS Add-ons Release Notes, 2026-11-13 확인, 페이지 표기 Last Updated November 11, 2026, 이 날 기준 가장 높은 판). 판 호환은 이 문서에서 정리하지 않는다. [공식 호환 매트릭스](https://interopmatrix.broadcom.com/)와 릴리스 노트를 직접 볼 것.
+> 기준 판: ~~VKS Add-ons `3.8.0+20261021` (9.1 VKS Add-ons Release Notes, 2026-11-13 확인, 페이지 표기 Last Updated November 11, 2026, 이 날 기준 가장 높은 판)~~ → VKS Add-ons `3.8.0+20261118` 의 `0.14.1+vmware.2-vks.1` (9.1 VKS Add-ons Release Notes, Last Updated December 18, 2026, 2026-12-30 확인, 9.2 같은 주소는 404). 2026-12-30 점검에서 바뀐 곳은 「~~옛~~ → 새」 또는 「(2026-12-30 추가)」로 표시했다. 판 호환은 이 문서에서 정리하지 않는다. [공식 호환 매트릭스](https://interopmatrix.broadcom.com/)와 릴리스 노트를 직접 볼 것.
 
 gMSA(Group Managed Service Account)는 Active Directory 가 비밀번호를 대신 관리해 주는 서비스 계정이다. Windows 컨테이너는 이 계정의 신원으로 Kerberos 인증을 받아 도메인 안의 SQL Server·파일 공유 같은 서비스에 붙는다. 쿠버네티스에서는 계정 정보를 클러스터 범위 커스텀 리소스 `GMSACredentialSpec` 으로 두고, Pod 는 그 이름만 적는다. 이 애드온은 그 이름을 실제 credential spec 내용으로 바꿔 넣는 **변경 웹훅**과, Pod 의 서비스 계정이 그 credential spec 을 써도 되는지 검사하는 **검증 웹훅**을 깐다.
 
-이 절에서 먼저 잡을 것은 두 가지다. 하나는 **웹훅이 Windows Pod 만 보지 않는다는 것**이다. 두 웹훅은 자기 네임스페이스를 뺀 모든 네임스페이스의 Pod 생성에 `failurePolicy: Fail` 로 걸리므로, 웹훅이 죽거나 인증서가 깨지면 Linux Pod 생성까지 막힌다(6절 1번). 다른 하나는 **gMSA 가 이 애드온만으로 동작하지 않는다는 것**이다. Windows 노드가 도메인에 가입하고 gMSA 비밀번호를 읽을 수 있는 보안 그룹에 들어가야 하며, 그 일은 VKS 의 Windows 노드 풀 설정(`osConfiguration.directoryJoin`)이 맡는다.
+이 절에서 먼저 잡을 것은 ~~두 가지~~ → 세 가지다(2026-12-30). 하나는 **웹훅이 Windows Pod 만 보지 않는다는 것**이다. 두 웹훅은 자기 네임스페이스를 뺀 모든 네임스페이스의 Pod 생성에 `failurePolicy: Fail` 로 걸리므로, 웹훅이 죽거나 인증서가 깨지면 Linux Pod 생성까지 막힌다(6절 1번). 다른 하나는 **gMSA 가 이 애드온만으로 동작하지 않는다는 것**이다. Windows 노드가 도메인에 가입하고 gMSA 비밀번호를 읽을 수 있는 보안 그룹에 들어가야 하며, 그 일은 VKS 의 Windows 노드 풀 설정(`osConfiguration.directoryJoin`)이 맡는다. (2026-12-30 추가) 마지막은 **cert-manager 가 인증서를 갱신해도 웹훅이 기본값으로는 새 인증서를 읽지 않는다는 것**이다(2.1, 6절 12번).
 
-[근거] 이 절의 렌더링 결과는 공개 저장소(`3.8.0-20261021/vks-addons`)의 gMSA 패키지 원본과 bundle(`@sha256:b5349863…`)을 익명으로 받아 ytt v0.55.4 로 직접 돌린 것이다(2026-11-13). **Windows 노드 풀이 있는 VKS 클러스터와 Active Directory 에 설치해 보지는 못했다.** 4.3~4.5 의 클러스터 쪽 명령과 기대 출력은 문서·렌더링·업스트림 소스에서 읽은 것이고 실측이 아니다.
+[근거] 이 절의 렌더링 결과는 공개 저장소(`3.8.0-20261021/vks-addons`)의 gMSA 패키지 원본과 bundle(`@sha256:b5349863…`)을 익명으로 받아 ytt v0.55.4 로 직접 돌린 것이다(2026-11-13). (2026-12-30 추가) `3.8.0-20261118` 의 bundle(`@sha256:8475c622…`)도 같은 방법으로 받아 앞 판과 `diff -r` 로 비교하고, 값 파일 없는 기본값과 values 12가지를 두 판에 넣어 ytt v0.55.4 로 돌렸다. 결과와 오류 문구가 모두 같았다(kbld 단계는 돌리지 않았다). **Windows 노드 풀이 있는 VKS 클러스터와 Active Directory 에 설치해 보지는 못했다.** 4.3~4.5 의 클러스터 쪽 명령과 기대 출력은 문서·렌더링·업스트림 소스에서 읽은 것이고 실측이 아니다.
 
 ---
 
@@ -55,19 +55,22 @@ flowchart LR
 - [근거] Windows 노드 풀은 Antrea CNI 만 지원하고, 컨테이너는 Windows Server 2022 기반이어야 하며, VKS 는 교체·삭제된 Windows 노드의 컴퓨터 객체를 AD 에서 지우지 않는다. Kubernetes 1.32 에서는 gMSA 웹훅과 cert-manager 를 돌릴 Linux VM 이 하나 이상 있어야 한다. (9.0 PDF 276쪽)
 - 이 리포의 VKS 클러스터 관리 개요는 루트 [`../vks-cluster-management.md`](../vks-cluster-management.md)에 있다. 이 절은 노드 풀 설정을 되풀이하지 않고 애드온만 다룬다.
 
-### 판과 지원 등급 (3.8.0+20261021 기준)
+### 판과 지원 등급 (~~3.8.0+20261021~~ → 3.8.0+20261118 기준, 2026-12-30)
 
 | 항목 | 값 | 출처 |
 |---|---|---|
-| 패키지 판 | `0.14.1+vmware.1-vks.1` 한 판 | 9.1 VKS Add-ons Release Notes |
+| 패키지 판 | ~~`0.14.1+vmware.1-vks.1`~~ → `0.14.1+vmware.2-vks.1` 한 판 | 9.1 VKS Add-ons Release Notes |
 | 지원 등급 | Product | 같은 곳 |
 | VKr | 이 문서에서 정리하지 않는다 | [공식 호환 매트릭스](https://interopmatrix.broadcom.com/) |
-| 업그레이드 경로 | 「Smooth upgrade from 0.13.0+vmware.4-vks.1 or later」 | 같은 곳 |
+| 업그레이드 경로 | 「Smooth upgrade from 0.13.0+vmware.4-vks.1 or later」 (앞 판과 같은 문구) | 같은 곳 |
 | 이번 판의 변화(Broadcom 문구) | Go 의존성·베이스 이미지 갱신(취약점 대응) | 같은 곳 |
 | 업스트림 | kubernetes-sigs/windows-gmsa v0.14.1 | Package `releaseNotes` |
 | 의존 | `addons.kubernetes.vmware.com/depends-on: cert-manager` | Package 어노테이션 |
 
-- [근거] 판 흐름: 0.13.0+vmware.1 은 3.5.0+20251022 에서, 0.11.0+vmware.1-tkg.1·0.13.0+vmware.2-vks.1 은 3.5.0+20251218 에서 「Packages Removed」로 빠졌다. 0.13.0+vmware.3(3.5.0+20251022, 컨테이너 resources·네임스페이스 ResourceQuota·LimitRange 설정 추가) → vmware.4(3.5.0+20251218, 클러스터 갱신 때 reconcile 실패 상태에 머무는 문제 수정) → vmware.5(3.6.0+20260211) → vmware.6(3.6.0+20260416) → vmware.7(3.7.0+20260618, VKr 1.34 이상에서 PriorityClass 설정) → vmware.8(3.7.0+20260723) → vmware.9(3.7.0+20260827, 기본 인증서 유효 기간 1년·기간 설정 가능) → 0.14.1+vmware.1(3.8.0+20261021). (9.1 VKS Add-ons Release Notes)
+- [근거] 판 흐름: 0.13.0+vmware.1 은 3.5.0+20251022 에서, 0.11.0+vmware.1-tkg.1·0.13.0+vmware.2-vks.1 은 3.5.0+20251218 에서 「Packages Removed」로 빠졌다. 0.13.0+vmware.3(3.5.0+20251022, 컨테이너 resources·네임스페이스 ResourceQuota·LimitRange 설정 추가) → vmware.4(3.5.0+20251218, 클러스터 갱신 때 reconcile 실패 상태에 머무는 문제 수정) → vmware.5(3.6.0+20260211) → vmware.6(3.6.0+20260416) → vmware.7(3.7.0+20260618, VKr 1.34 이상에서 PriorityClass 설정) → vmware.8(3.7.0+20260723) → vmware.9(3.7.0+20260827, 기본 인증서 유효 기간 1년·기간 설정 가능) → 0.14.1+vmware.1(3.8.0+20261021) → 0.14.1+vmware.2(3.8.0+20261118, 2026-12-30 추가). (9.1 VKS Add-ons Release Notes)
+- [근거] (2026-12-30 추가) `vmware.1` 과 `vmware.2` 를 비교하면 Package 는 이름·판·revision·`releasedAt`(2026-10-21 → 2026-11-05)·이미지 태그와 어노테이션에 든 AddonConfigDefinition 만, AddonConfigDefinition 은 이름 한 줄만 다르고, bundle 의 `config/` 는 같다. values 스키마도 같다. (두 저장소의 패키지 원본과 bundle `diff`)
+- [근거] (2026-12-30 추가) 웹훅 이미지는 새로 구워졌다. 실행 파일의 빌드 정보는 Go 가 1.26.8 에서 1.26.10 으로 바뀐 것만 다르고, 모듈 49개는 두 판이 같으며 업스트림 v0.14.1 `go.mod` 의 판과도 같다. 베이스 이미지(Debian 13 distroless)는 `ca-certificates`(20250419 → 20250419+deb13u1)와 `tzdata`·`tzdata-legacy`(2026c → 2026e)만 올랐다. (두 이미지의 빌드 정보와 `var/lib/dpkg/status.d`) 릴리스 노트 문구는 「Go dependencies and base images bump up for vulnerability Fixing」이다. [추론] 이 판에서 실제로 오른 Go 쪽은 의존 모듈이 아니라 Go 툴체인(표준 라이브러리)이다.
+- [근거] (2026-12-30 추가) 업스트림 릴리스는 v0.14.1(2026-09-04)이 여전히 가장 높다. 본줄기에는 임시 컨테이너(ephemeral container)의 gMSA 를 검사하는 PR #187(2026-10-15 머지)이 있지만 아직 릴리스되지 않았다(6절 13번).
 - [근거] 9.1 릴리스 노트는 3.8.0 이전 판에서 이 애드온 이름을 「Windows **GSMA** Webhook」과 「Windows GMSA Webhook」으로 섞어 적는다. GSMA 는 15곳으로, 3.5.0+20251022~3.7.0+20260924 의 지원 표 10곳 전부, What's New 4곳(3.6.0+20260416·3.7.0+20260618·3.7.0+20260723·3.7.0+20260827), 3.5.0+20251022 의 Packages Removed 1곳이다. 3.7.0+20260924 저장소에 들어 있는 `0.13.0+vmware.9-vks.1`(`crane export .../3.7.0-20260924/vks-addons:3.7.0-20260924`, 2026-11-13)은 그 판 지원 표의 GSMA 줄과 맞는다. [추론] 릴리스 노트에서 이 애드온을 찾을 땐 `gmsa` 와 `gsma` 를 같이 검색한다.
 - [근거] 업스트림 v0.14.1 은 웹훅의 GMSA 권한 검사와 변경을 **init 컨테이너에도** 적용한다(PR #179, 2026-09-03 머지). (업스트림 v0.14.1 릴리스 노트) Broadcom 릴리스 노트의 0.14.1 문구에는 이 변화가 없다. [추론] 0.13 에서 init 컨테이너에만 gMSA 이름을 적어 두던 워크로드는 0.14.1 로 올린 뒤 그 서비스 계정에 `use` 권한이 없으면 새 Pod 생성이 거절된다.
 
@@ -100,6 +103,8 @@ webhooks:
 - [근거] 두 웹훅 모두 `objectSelector` 가 없고, 빠지는 네임스페이스는 웹훅 자신의 네임스페이스와 `windows.k8s.io/disabled=true` 레이블이 붙은 곳뿐이다. 업스트림 Helm 차트(v0.14.1 태그의 `charts/gmsa`)도 같다. (렌더링 결과, 업스트림 `mutatingwebhook.yaml`)
 - [근거] `failurePolicy: Fail` 은 웹훅 호출 오류가 승인 실패로 이어진다는 뜻이다. (Kubernetes API reference, MutatingWebhookConfiguration v1)
 - [근거] `certificates.certManager.enabled: true`(기본)이면 selfSigned ClusterIssuer `windows-gmsa-webhook-ca` → CA Certificate(기본 `caDuration: 26280h`, `caRenewBefore: 8760h`) → CA Issuer → 서빙 Certificate(기본 `leafDuration: 8760h`, `leafRenewBefore: 720h`, DNS 이름 `windows-gmsa-webhook.<ns>.svc`·`.svc.cluster.local`) 사슬을 만들고, 웹훅 설정에 `cert-manager.io/inject-ca-from` 어노테이션을 단다. (bundle `config/issuer.yaml`·`mutatingwebhook.yaml`)
+- [근거] (2026-12-30 추가) 값 `certificates.certReload.enabled` 의 기본은 `false` 이고, 렌더링 결과의 웹훅 인자는 `--cert-reload=False` 다. `true` 로 주면 달라지는 것은 인자(`--cert-reload=True`)와 서빙 Certificate 의 `privateKey.rotationPolicy: Always` 두 곳뿐이다. 이 값은 Package Reference 표에도 있고(「Enables certificate reload when the certificate is changed」, 기본 false) 업스트림 차트의 기본도 `false` 다. (두 판 렌더링, 9.0 Package Reference, 업스트림 v0.14.1 `charts/gmsa/values.yaml`)
+- [근거] (2026-12-30 추가) `false` 면 웹훅은 시작할 때 Go 표준 라이브러리의 `ServeTLS(…, crtPath, keyPath)` 를 한 번 부르고, 그 함수는 인증서 파일을 처음 한 번만 읽는다. (업스트림 v0.14.1 `webhook.go` `start`, Go 1.26.10 `net/http/server.go`) cert-manager 문서는 인증서를 시작할 때 한 번만 읽는 애플리케이션은 갱신된 인증서를 바로 내보내지 않으므로 `kubectl rollout restart` 로 재시작하거나 자동화하라고 적는다. (cert-manager 「Certificate resource」) 그 결과는 6절 12번에 적었다.
 - [근거] 인증서 기간 설정은 0.13.0+vmware.9 릴리스 노트에 처음 적혔고(「기본 인증서 유효 기간 1년, 기간 설정 지원」, 9.1 릴리스 노트), 3.7.0+20260924 저장소의 그 판 패키지 스키마에 `caDuration`·`leafDuration` 이 이미 있다. 네 값은 0.14.1 패키지 스키마에 있지만 9.0 Package Reference 의 표와 예시에는 없다. (패키지 스키마, 9.0 Windows gMSA Webhook Package Reference, Last Updated October 6, 2026)
 
 ### 2.2 Deployment·PDB·네임스페이스 한도
@@ -135,7 +140,7 @@ webhooks:
 
 ### 3.1 Add-on 경로 (VKS 3.5 이상)
 
-- [근거] AddonConfigDefinition 이름은 `windows-gmsa-webhook.kubernetes.vmware.com.0.14.1---vmware.1-vks.1`(`+` 가 `---`), 네임스페이스는 `vmware-system-vks-public` 이다. 입력으로 Cluster(`cluster.x-k8s.io/v1beta2`)를 읽고, 출력은 대상 클러스터의 `vmware-system-tkg` 네임스페이스 Secret `<cluster>-windows-gmsa-webhook` 의 `values.yaml` 이며, 사용자 값 아래에 `vks_cluster_version` 을 붙인다. (Package 어노테이션의 AddonConfigDefinition 을 풀어 확인)
+- [근거] AddonConfigDefinition 이름은 ~~`windows-gmsa-webhook.kubernetes.vmware.com.0.14.1---vmware.1-vks.1`~~ → `windows-gmsa-webhook.kubernetes.vmware.com.0.14.1---vmware.2-vks.1`(2026-12-30, `+` 가 `---`), 네임스페이스는 `vmware-system-vks-public` 이다. 입력으로 Cluster(`cluster.x-k8s.io/v1beta2`)를 읽고, 출력은 대상 클러스터의 `vmware-system-tkg` 네임스페이스 Secret `<cluster>-windows-gmsa-webhook` 의 `values.yaml` 이며, 사용자 값 아래에 `vks_cluster_version` 을 붙인다. (Package 어노테이션의 AddonConfigDefinition 을 풀어 확인)
 - [근거] AddonConfig 이름은 `<cluster-name>-<addon-name>` 이어야 한다. (9.0 Install Windows gMSA Webhook Addon using Kubectl)
 - [근거] AddonConfigDefinition 스키마에서 `tolerations` 는 기본값이 목록인데 `type: object` 로 적혀 있다. 패키지 OpenAPI 스키마도 같다. (AddonConfigDefinition, Package `valuesSchema`) [추론] AddonConfig 검증이 이 스키마를 그대로 쓴다면 `tolerations` 를 목록으로 바꿔 넣을 때 거절될 수 있다. Supervisor 에서 시험하지 못했으므로, tolerations 를 바꿔야 하면 먼저 AddonConfig 를 만들어 상태를 본다.
 
@@ -154,12 +159,15 @@ webhooks:
 
 ```bash
 # crane, ytt 필요. 공개 저장소라 로그인 없이 받는다.
-R=projects.packages.broadcom.com/vsphere/supervisor/vks-standard-packages/3.8.0-20261021/vks-addons
+# 2026-12-30: 3.8.0-20261021(vmware.1) → 3.8.0-20261118(vmware.2) 로 바꿨다.
+# 앞 판과 비교하려면 V=3.8.0-20261021, bundle 은 sha256:b534986378bb7a9c1b065c8bd5d53188c52be69ee92e0b93e17cb9d06c67ad68
+V=3.8.0-20261118
+R=projects.packages.broadcom.com/vsphere/supervisor/vks-standard-packages/$V/vks-addons
 mkdir -p repo bundle
-crane export $R:3.8.0-20261021 - | tar -x -C repo
-ls repo/packages/windows-gmsa-webhook.kubernetes.vmware.com/      # 0.14.1+vmware.1-vks.1.yml
+crane export $R:$V - | tar -x -C repo
+ls repo/packages/windows-gmsa-webhook.kubernetes.vmware.com/      # 0.14.1+vmware.2-vks.1.yml
 grep -A5 'kbld.carvel.dev/id: .*windows-gmsa-webhook' repo/.imgpkg/images.yml   # bundle 다이제스트 확인
-crane export $R@sha256:b534986378bb7a9c1b065c8bd5d53188c52be69ee92e0b93e17cb9d06c67ad68 - | tar -x -C bundle
+crane export $R@sha256:8475c6221ddde49f4ae380f259d3d74910a6799cb1c7cbfeed8da791b5c55e1a - | tar -x -C bundle
 
 ytt -f bundle/config > default.yaml && grep '^kind:' default.yaml | sort | uniq -c
 printf 'vks_cluster_version: v1.35.0+vmware.2-fips\n' > v135.yaml
@@ -169,7 +177,7 @@ ytt -f bundle/config --data-values-file v135.yaml | grep priorityClassName   # v
 Add-on 정의는 Package 어노테이션에 gzip+base64 로 들어 있다.
 
 ```bash
-P=repo/packages/windows-gmsa-webhook.kubernetes.vmware.com/0.14.1+vmware.1-vks.1.yml
+P=repo/packages/windows-gmsa-webhook.kubernetes.vmware.com/0.14.1+vmware.2-vks.1.yml
 grep 'addon-config-definition' $P | awk '{print $2}' | base64 -d | gunzip > acd.yaml
 grep -n 'templateOutputResources' -A12 acd.yaml
 ```
@@ -183,10 +191,13 @@ podDisruptionBudget:      # 기본은 null(PDB 없음). 노드 드레인 때 두
 certificates:
   certManager:
     enabled: true         # cert-manager 애드온이 먼저 Ready 여야 한다(01절)
+  certReload:
+    enabled: true         # 2026-12-30 추가. 기본 false 면 갱신된 인증서를 재시작 전까지 읽지 않는다(6절 12번)
 ```
 
 ```bash
 ytt -f bundle/config --data-values-file gmsa-values.yaml | grep -A6 'kind: PodDisruptionBudget'
+ytt -f bundle/config --data-values-file gmsa-values.yaml | grep -e '--cert-reload'      # - --cert-reload=True
 ```
 
 ### 4.3 Add-on 경로로 설치 (Supervisor 컨텍스트)
@@ -204,6 +215,9 @@ spec:
   values:
     podDisruptionBudget:
       minAvailable: 1
+    certificates:
+      certReload:
+        enabled: true      # 2026-12-30 추가 (6절 12번)
 ---
 # addoninstall.yaml
 apiVersion: addons.kubernetes.vmware.com/v1alpha1
@@ -214,7 +228,7 @@ metadata:
 spec:
   releaseFilter:
     ref:
-      name: windows-gmsa-webhook.kubernetes.vmware.com.0.14.1-vmware.1-vks.1
+      name: windows-gmsa-webhook.kubernetes.vmware.com.0.14.1-vmware.2-vks.1   # 2026-12-30: vmware.1 → vmware.2
       namespace: vmware-system-vks-public
   addonRef:
     name: windows-gmsa-webhook
@@ -230,7 +244,7 @@ kubectl -n demo-ns apply -f addonconfig.yaml -f addoninstall.yaml
 kubectl -n demo-ns get clusteraddon | grep windows-gmsa-webhook                     # READY True 기대
 ```
 
-[근거] AddonConfig·AddonInstall 의 모양과 어노테이션은 9.0 「Install Windows gMSA Webhook Addon using Kubectl」 예시를 따랐고, 판 이름만 3.8.0 저장소의 0.14.1 로 바꿨다. `releaseFilter.ref.name` 의 `+` 가 `-` 로 바뀌는 것은 그 문서의 예시 이름(`...0.13.0-vmware.5-vks.1`)을 따른 것이다. [추론] 정확한 이름은 위 첫 줄 `addonreleases` 출력으로 확인한다.
+[근거] AddonConfig·AddonInstall 의 모양과 어노테이션은 9.0 「Install Windows gMSA Webhook Addon using Kubectl」 예시를 따랐고, 판 이름만 3.8.0 저장소의 0.14.1 로 바꿨다(2026-12-30 에 `vmware.2` 로 고치고 `certReload` 를 더했다). `releaseFilter.ref.name` 의 `+` 가 `-` 로 바뀌는 것은 그 문서의 예시 이름(`...0.13.0-vmware.5-vks.1`)을 따른 것이다. [추론] 정확한 이름은 위 첫 줄 `addonreleases` 출력으로 확인한다.
 
 ### 4.4 credential spec·권한·Windows Pod (VKS 클러스터 컨텍스트)
 
@@ -317,6 +331,12 @@ kubectl -n windows-gmsa-webhook get deploy,pods,svc,pdb
 kubectl get mutatingwebhookconfiguration,validatingwebhookconfiguration windows-gmsa-webhook \
   -o jsonpath='{range .items[*]}{.metadata.name}{" caBundle="}{.webhooks[0].clientConfig.caBundle}{"\n"}{end}' | cut -c1-80
 kubectl -n windows-gmsa-webhook get certificate          # READY True 두 개
+# (2026-12-30 추가) Secret 의 인증서와 웹훅이 실제로 내보내는 인증서가 같은지: serial 과 notAfter 를 비교한다
+kubectl -n windows-gmsa-webhook get secret gmsa-server-cert -o jsonpath='{.data.tls\.crt}' | base64 -d | openssl x509 -noout -serial -enddate
+kubectl -n windows-gmsa-webhook get pods -o name          # Pod 마다 따로 확인한다
+kubectl -n windows-gmsa-webhook port-forward <위에서 나온 pod/이름> 18443:8443 & sleep 3
+openssl s_client -connect 127.0.0.1:18443 </dev/null 2>/dev/null | openssl x509 -noout -serial -enddate
+kill %1                                                   # port-forward 를 끝낸다
 # 권한이 맞는지 Pod 를 만들기 전에 확인
 # RoleBinding 이 있는 Pod 네임스페이스를 -n 으로 준다(없으면 현재 컨텍스트의 네임스페이스로 묻는다)
 kubectl auth can-i use gmsacredentialspecs.windows.k8s.io/webapp1 -n demo --as=system:serviceaccount:demo:webapp1
@@ -335,15 +355,16 @@ kubectl -n demo exec gmsa-check -- nltest /query
 
 업스트림은 `deploy-gmsa-webhook.sh` 스크립트나 `charts/gmsa` Helm 차트로 깐다. 루트 `k8s-addon.sh` 에는 gMSA 웹훅이 없다.
 
-| 항목 | 업스트림 (v0.14.1 태그의 차트) | VKS 패키지 0.14.1+vmware.1-vks.1 |
+| 항목 | 업스트림 (v0.14.1 태그의 차트) | VKS 패키지 ~~0.14.1+vmware.1-vks.1~~ → 0.14.1+vmware.2-vks.1 (2026-12-30, `config/` 는 같음) |
 |---|---|---|
-| 차트·이미지 판 | `Chart.yaml` 은 version·appVersion 0.13.0, 이미지 태그 `v0.13.0` 그대로 | 이미지 v0.14.1_vmware.1 을 다이제스트로 고정(kbld) |
+| 차트·이미지 판 | `Chart.yaml` 은 version·appVersion 0.13.0, 이미지 태그 `v0.13.0` 그대로 | 이미지 ~~v0.14.1_vmware.1~~ → v0.14.1_vmware.2 를 다이제스트로 고정(kbld) |
 | securityContext | `podSecurityContext: {}`·`securityContext: {}` (사용자 몫) | restricted 를 맞춘 값을 고정 |
 | 컨트롤 플레인 배치 | tolerations·affinity 기본 비어 있음 | 컨트롤 플레인 toleration + 「워커 선호」 affinity 기본 |
 | PDB | `podDisruptionBudget.enabled: false` | 키가 `null` 이면 없음, 값을 주면 생성 |
 | 보기 권한 | `viewerRole: true` 면 `aggregate-to-view` ClusterRole 추가 | 해당 값 없음 |
 | 네임스페이스 한도 | 없음 | ResourceQuota·LimitRange 를 만든다 |
 | 인증서 기간 | cert-manager 기본 | `caDuration` 등 네 값 |
+| 인증서 다시 읽기 (2026-12-30 추가) | `certReload.enabled: false` | 같음 (6절 12번) |
 | priorityClass | 값으로만 | VKr 1.34 이상이면 `vmware-system-important` 자동 |
 | 웹훅 범위·failurePolicy | 같음 (자기 네임스페이스와 `windows.k8s.io/disabled=true` 만 제외, Fail) | 같음 |
 
@@ -364,6 +385,10 @@ kubectl -n demo exec gmsa-check -- nltest /query
 9. **0.14.1 로 올린 뒤 init 컨테이너 Pod 가 막힌다.** [근거] 업스트림 v0.14.1 부터 init 컨테이너의 GMSA 참조도 권한 검사·변경을 받는다(1절 표 아래). 올리기 전에 init 컨테이너에 `gmsaCredentialSpecName` 을 쓰는 워크로드의 서비스 계정 권한을 4.5 의 `kubectl auth can-i ... -n <Pod 네임스페이스>` 로 점검한다.
 10. **`randomHostname` 을 모든 Pod 에 적용되는 설정으로 안다.** [근거] 이 값은 GMSA 를 쓰는 Pod 이면서 `spec.hostname` 이 비어 있을 때만 무작위 UUID 를 hostname 으로 넣는다. 이미 hostname 이 있으면 그대로 두고 경고만 남긴다. (업스트림 v0.14.1 `webhook.go` 409~422행) 업스트림 PR #155 는 이 기능의 목적을 적지 않는다.
 11. **Windows Pod 에 `runAsNonRoot: true` 만 주고 안심한다.** [근거] Windows 노드의 kubelet 은 이름 기준으로만 판정하고, `runAsUserName` 이 없으면 이미지 User 가 `ContainerAdministrator` 일 때만 거절한다. Server Core 이미지는 User 가 비어 있어 거절되지 않는다(4.4). [추론] PSA restricted 를 통과해도 컨테이너는 ContainerAdministrator 로 돌 수 있으니 `runAsUserName: ContainerUser` 를 함께 적는다.
+12. **cert-manager 가 갱신해 주니 인증서는 신경 쓰지 않아도 된다고 생각한다.** (2026-12-30 추가) [근거] 기본값은 서빙 인증서 유효 기간 8760h(365일), 만료 720h(30일) 전 갱신, `certReload.enabled: false` 이고, 이때 웹훅은 시작할 때 읽은 인증서만 쓴다(2.1). [추론] 335일째에 cert-manager 가 Secret 을 갱신하고 Certificate 가 READY True 여도, 그 뒤 30일 안에 웹훅 Pod 가 한 번도 새로 뜨지 않으면 웹훅은 옛 인증서를 만료까지 내보낸다. 만료되면 1번과 같이 거의 모든 네임스페이스의 Pod 생성이 막힌다. 그사이 애드온 판을 올리거나 노드를 교체해 Pod 가 새로 뜨면 새 인증서를 읽으므로 드러나지 않을 수 있다.
+    - 대책 하나: `certificates.certReload.enabled: true` 로 둔다(4.2). [근거] 다만 업스트림 v0.14.1 의 감시 코드는 시작할 때 `tls.crt`·`tls.key` 경로에 감시를 한 번 걸고, 파일이 바뀐 뒤 다시 걸지 않는다(`cert_reloader.go` `watchCertFiles`). fsnotify 는 감시하던 경로가 지워지면 그 감시를 자동으로 없애고(fsnotify v1.9.0 문서 주석), kubelet 은 Secret 볼륨을 갱신할 때 새 디렉터리로 링크를 바꾼 뒤 옛 디렉터리를 지운다(Kubernetes v1.37.0 `atomic_writer.go`). [추론] 그래서 첫 갱신은 읽지만, 같은 Pod 가 계속 떠 있으면 두 번째 갱신부터는 놓칠 수 있다. 클러스터에서 시험하지는 못했다.
+    - 대책 둘: 갱신된 뒤 `kubectl -n windows-gmsa-webhook rollout restart deploy/windows-gmsa-webhook` 로 다시 띄운다. 어느 쪽이든 Certificate 의 READY 만 보지 말고 4.5 의 명령으로 웹훅이 실제로 내보내는 인증서의 만료일을 본다.
+13. **`kubectl debug` 로 붙인 임시 컨테이너도 웹훅이 검사한다고 생각한다.** (2026-12-30 추가) [근거] 두 웹훅의 규칙은 `resources: ["pods"]` 하나다(2.1). 임시 컨테이너는 `pods/ephemeralcontainers` 하위 리소스로만 더해지고, 규칙에 `pods` 만 적으면 하위 리소스는 걸리지 않는다. 업스트림은 PR #187 에서 이 요청이 웹훅에 닿지 않았다고 적고 규칙과 검사를 더했지만 아직 릴리스되지 않았다(2026-12-30 기준 최신 v0.14.1). (bundle `mutatingwebhook.yaml`·`validatingwebhook.yaml`, 업스트림 PR #187, Kubernetes 「Dynamic Admission Control」) [추론] 이 판에서는 임시 컨테이너에 적은 `gmsaCredentialSpecName` 이 내용으로 펼쳐지지 않고, `use` 권한 검사도 받지 않는다. gMSA 를 쓰는 네임스페이스에서는 `pods/ephemeralcontainers` 의 `update`·`patch` 권한을 줄 사람을 좁혀 둔다. Windows 노드에서 시험하지는 못했다.
 
 ---
 
@@ -375,7 +400,7 @@ kubectl -n demo exec gmsa-check -- nltest /query
 
 <details><summary>답 보기</summary>
 
-1. 새 Pod 가 만들어지지 않는다. 웹훅이 `objectSelector` 없이 자기 네임스페이스를 뺀 모든 네임스페이스의 Pod CREATE 에 걸리고(Windows 여부와 무관), `failurePolicy: Fail` 이라 TLS 오류가 곧 거절이다. 그 네임스페이스에 `windows.k8s.io/disabled=true` 가 있었다면 빠진다.
+1. 새 Pod 가 만들어지지 않는다. 웹훅이 `objectSelector` 없이 자기 네임스페이스를 뺀 모든 네임스페이스의 Pod CREATE 에 걸리고(Windows 여부와 무관), `failurePolicy: Fail` 이라 TLS 오류가 곧 거절이다. 그 네임스페이스에 `windows.k8s.io/disabled=true` 가 있었다면 빠진다. (2026-12-30 추가) cert-manager 가 멀쩡해도 `certReload.enabled: false`(기본)인 채 웹훅 Pod 가 갱신 뒤 새로 뜨지 않으면 같은 일이 생길 수 있다(6절 12번, 추론).
 2. 롤링 업데이트의 추가 Pod 하나까지 4개(1200m)가 되어 ResourceQuota `requests.cpu: 1000m` 를 넘을 수 있다(6절 5번, 추론). `resourceQuota.requests.cpu` 를 함께 올린다.
 3. GMSACredentialSpec 이름(소문자, Pod 참조와 같은지), ClusterRole 의 `verbs: [use]`·`resourceNames`, 그 ClusterRole 을 서비스 계정에 묶는 RoleBinding(네임스페이스·서비스 계정 이름). 명령: `kubectl auth can-i use gmsacredentialspecs.windows.k8s.io/<이름> -n demo --as=system:serviceaccount:demo:webapp1`(`-n` 을 빼면 현재 컨텍스트 네임스페이스로 물어 RoleBinding 이 안 보인다).
 
@@ -385,7 +410,7 @@ kubectl -n demo exec gmsa-check -- nltest /query
 
 ## 출처 (따로 적지 않은 것은 모두 2026-11-13 확인)
 
-- 9.1 VKS Add-ons Release Notes (Last Updated November 11, 2026): <https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-1/release-notes/vks-addons-release-notes.html>
+- 9.1 VKS Add-ons Release Notes (~~Last Updated November 11, 2026~~ → Last Updated December 18, 2026, 2026-12-30 확인): <https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-1/release-notes/vks-addons-release-notes.html>
 - 9.0 Install Windows gMSA Webhook (Last Updated October 6, 2026): <https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-0/managing-vsphere-kuberenetes-service-clusters-and-workloads/installing-standard-packages-on-tkg-service-clusters/installing-standard-packages-on-tkg-cluster-using-tkr-for-vsphere-8-x/install-windows-gmsa-webhook.html>
   - Addon using VCF CLI: <https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-0/managing-vsphere-kuberenetes-service-clusters-and-workloads/installing-standard-packages-on-tkg-service-clusters/installing-standard-packages-on-tkg-cluster-using-tkr-for-vsphere-8-x/install-windows-gmsa-webhook/install-windows-gmsa-webhook-addon.html>
   - Addon using Kubectl: <https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-0/managing-vsphere-kuberenetes-service-clusters-and-workloads/installing-standard-packages-on-tkg-service-clusters/installing-standard-packages-on-tkg-cluster-using-tkr-for-vsphere-8-x/install-windows-gmsa-webhook/install-windows-gmsa-webhook-addon-using-kubectl.html>
@@ -394,7 +419,12 @@ kubectl -n demo exec gmsa-check -- nltest /query
 - vSphere Supervisor 9.0 Services and Standalone Components PDF (Windows 노드 풀·gMSA 264~270쪽, Windows 노드 풀 요구 사항 276쪽, `directoryJoin` 입력 표 325쪽, Linux/Windows 표 507쪽): <https://techdocs.broadcom.com/content/dam/broadcom/techdocs/us/en/pdf/vmware/vcf/Supervisor-Async/vmware-cloud-foundation-service-administration-and-development-9-0.pdf>
 - Configure PSA for VKr 1.25 and Later (9.0): <https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-0/managing-vsphere-kuberenetes-service-clusters-and-workloads/managing-security-for-tkg-service-clusters/configure-psa-for-tkr-1-25-and-later.html>
 - 패키지 원본: `projects.packages.broadcom.com/vsphere/supervisor/vks-standard-packages/3.8.0-20261021/vks-addons:3.8.0-20261021` 의 `packages/windows-gmsa-webhook.kubernetes.vmware.com/0.14.1+vmware.1-vks.1.yml`, bundle `@sha256:b534986378bb7a9c1b065c8bd5d53188c52be69ee92e0b93e17cb9d06c67ad68`. 비교용 `3.7.0-20260924/vks-addons:3.7.0-20260924` 의 `0.13.0+vmware.9-vks.1.yml`
+  - (2026-12-30 확인) `3.8.0-20261118/vks-addons:3.8.0-20261118` 의 `0.14.1+vmware.2-vks.1.yml`, bundle `@sha256:8475c6221ddde49f4ae380f259d3d74910a6799cb1c7cbfeed8da791b5c55e1a`, 웹훅 이미지 `@sha256:1548820cdf74b752dd47933bb4c066cf572bd7537abc119a60b086769ab60449`(앞 판은 `@sha256:ca53cc746c8b5e41f13e7cced39e6cc960aba297709f17c4791394ffaac010ad`)
 - 업스트림 kubernetes-sigs/windows-gmsa v0.14.1 릴리스: <https://github.com/kubernetes-sigs/windows-gmsa/releases/tag/v0.14.1>, 차트 <https://github.com/kubernetes-sigs/windows-gmsa/tree/v0.14.1/charts/gmsa>, 웹훅 소스 <https://github.com/kubernetes-sigs/windows-gmsa/tree/v0.14.1/admission-webhook>, PR #179 <https://github.com/kubernetes-sigs/windows-gmsa/pull/179>, PR #155 <https://github.com/kubernetes-sigs/windows-gmsa/pull/155>
+- (2026-12-30 확인) 업스트림 인증서 감시 코드 <https://github.com/kubernetes-sigs/windows-gmsa/blob/v0.14.1/admission-webhook/cert_reloader.go>, PR #187 <https://github.com/kubernetes-sigs/windows-gmsa/pull/187>
+- (2026-12-30 확인) cert-manager 「Certificate resource」: <https://cert-manager.io/docs/usage/certificate/>
+- (2026-12-30 확인) Go 1.26.10 `net/http/server.go`: <https://github.com/golang/go/blob/go1.26.10/src/net/http/server.go>, fsnotify v1.9.0: <https://github.com/fsnotify/fsnotify/blob/v1.9.0/fsnotify.go>, Kubernetes v1.37.0 `atomic_writer.go`: <https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/util/atomic_writer.go>
+- (2026-12-30 확인) Kubernetes 「Dynamic Admission Control」: <https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/>
 - Kubernetes 「Configure GMSA for Windows Pods and containers」: <https://kubernetes.io/docs/tasks/configure-pod-container/configure-gmsa/>
 - Kubernetes Pod Security Standards: <https://kubernetes.io/docs/concepts/security/pod-security-standards/>
 - Kubernetes 「Security For Windows Nodes」: <https://kubernetes.io/docs/concepts/security/windows-security/>
