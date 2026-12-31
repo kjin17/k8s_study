@@ -12,7 +12,7 @@ Multus 는 **메타 CNI** 다. 스스로 네트워크를 만들지 않고, Pod �
 1. **패키지는 업스트림 「thick plugin」 빠른 설치 매니페스트에 거의 손대지 않은 것이다.** 업스트림은 그 파일이 「시험용 빠른 설치이고 업그레이드·삭제 시나리오는 일부러 다루지 않는다」고 적는다(2절·5절).
 2. **values 로 바꿀 수 있는 데몬 설정은 세 개뿐이다.** 그래서 `namespaceIsolation` 을 켤 수 없고, 어느 네임스페이스의 Pod 든 다른 네임스페이스의 NAD 를 `<ns>/<name>` 으로 쓸 수 있다(2.3, 6절 2번).
 3. **애드온을 지우면 NAD CRD 가 같이 지워지고, 그 CRD 에 딸린 모든 네임스페이스의 NAD 가 사라진다**(추론, 6절 4번).
-4. (2026-12-31 추가) **데몬 Pod 가 바뀌는 동안 뜬 Pod 는 오류 없이 `eth0` 만 가질 수 있다.** 업스트림 이슈로 확인된 동작이고, 이미지만 새로 구운 판으로 올려도 데몬 Pod 는 바뀐다(2.4, 6절 5번·12번).
+4. (2026-12-31 추가) **데몬 Pod 가 바뀌는 동안 뜬 Pod 는 오류 없이 `eth0` 만 가질 수 있다.** 업스트림 이슈에 실제 사례가 있고, 이미지만 새로 구운 판으로 올려도 데몬 Pod 는 바뀐다(2.4, 6절 5번·12번).
 
 [근거] 이 절의 렌더링 결과는 공개 저장소(`3.8.0-20261021/vks-addons`)의 Multus 패키지 원본과 bundle(`@sha256:89b04f80…`)을 익명으로 받아 ytt v0.55.4 로 직접 돌린 것이다(2026-11-14). (2026-12-31 추가) `3.8.0-20261118` 의 bundle(`@sha256:41d75227…`)도 같은 방법으로 받아 앞 판과 `diff -r` 로 비교하고, 기본값과 values 12가지를 두 판에 넣어 ytt v0.55.4 로 돌렸다. 결과가 모두 같아 2절의 렌더링 서술은 새 판에도 그대로 맞는다(kbld 단계는 돌리지 않았다). **VKS 클러스터에 설치해 보지는 못했다.** 4.3~4.5 의 클러스터 쪽 명령과 기대 출력은 문서·렌더링·업스트림 소스에서 읽은 것이고 실측이 아니다.
 
@@ -182,7 +182,7 @@ spec:
 - [근거] 데몬은 SIGTERM 을 받으면 정상 종료 모드로 바꾸고 10초(`SigTermCancelAfter`) 뒤 컨텍스트를 취소한다(`cmd/multus-daemon/main.go`). 컨텍스트가 취소돼 설정 감시가 끝나면 자기가 쓴 `00-multus.conf` 를 지운다(`Delete old config @ …` 로그 후 `os.Remove`, `manager.go` `Start`). 렌더링된 DaemonSet 의 `terminationGracePeriodSeconds` 는 30 이라 10초보다 길다.
 - [근거] kubelet·런타임은 디렉터리에서 알파벳 순으로 첫 번째 CNI 설정을 쓴다. (업스트림 `docs/how-to-use.md`)
 - [추론] 위 세 가지를 합치면, 데몬 Pod 가 정상 종료된 노드에서는 `00-multus.conf` 가 사라지고 런타임이 바로 ~~`10-antrea.conflist`~~ → `10-calico.conflist` 같은 기본 CNI 를 쓴다. 이때 만들어지는 Pod 는 **오류 없이 `eth0` 만 갖고 뜬다.** DaemonSet 롤링 업데이트·애드온 업그레이드 중 그 노드에 뜬 Pod 가 보조 인터페이스 없이 떠 있을 수 있다. 반대로 노드가 갑자기 죽는 등 정상 종료가 아니면 파일이 남아, 데몬이 없는 동안 shim 이 소켓에 못 붙어 Pod 생성이 실패할 수 있다.
-- [근거] (2026-12-31 추가) 앞 줄의 「오류 없이 `eth0` 만」은 업스트림 이슈 #1527 이 v4.2.4 thick + Flannel 에서 겪은 그대로다. `kubectl rollout restart` 뒤 데몬이 돌아올 때까지 뜬 Pod 가 기본 CNI 의 `eth0` 만 갖고 Running 이 됐고 네트워크 어노테이션은 무시됐다.
+- [근거] (2026-12-31 추가) 앞 줄의 「오류 없이 `eth0` 만」은 업스트림 이슈 #1527 에 실제 사례가 있다. v4.2.4 thick + Flannel 에서 `kubectl rollout restart` 뒤 데몬이 돌아올 때까지 뜬 Pod 가 기본 CNI 의 `eth0` 으로 Running 이 됐고 네트워크 어노테이션은 무시됐다. 재현 절차는 `net1` 을 더하는 `k8s.v1.cni.cncf.io/networks` 가 아니라 `eth0` 자체를 바꾸는 `v1.multus-cni.io/default-network` 를 썼고, 이슈는 `networks` 도 같이 무시된다고 적는다.
 - [근거] (2026-12-31 추가) 종료를 기다리는 10초 동안은 다르다. 데몬의 `/readyz` 가 500 을 돌려주고, shim 은 CNI ADD 전에 `/readyz` 를 0.1초 간격으로 최대 60초 기다린다. (`cmd/multus-daemon/main.go`, `pkg/server/server.go`, `pkg/server/api/api.go`) [추론] 그래서 이 10초 안에 만들어지기 시작한 Pod 는 새 데몬이 60초 안에 뜨면 보조 인터페이스까지 받고, `00-multus.conf` 가 지워진 뒤 새 데몬이 다시 쓸 때까지가 조용히 빠지는 구간이다.
 - [근거] (2026-12-31 추가) 업스트림 본줄기에는 이 파일을 남기는 설정 `cleanupConfigOnExit`(기본 `true`)가 들어왔다(PR #1550, 2026-11-27 머지). v4.3.2 보다 뒤라 아직 릴리스 전이다. `false` 로 두면 데몬이 없는 동안 Pod 는 기본 CNI 로 넘어가지 않고 기다리다 실패한다. [추론] 이 설정이 든 판을 VKS 가 싣더라도 values 로 바꿀 수 있는 데몬 설정은 세 키뿐이라(2.3), 패키지가 그 키를 열어 줘야 쓸 수 있다. 지금 판에 `configmap.cleanupConfigOnExit: false` 를 넣어 렌더링하면 오류 없이 무시된다.
 - [근거] `configmap.cniVersion` 을 `0.4.0` 이상으로 올리면 데몬은 기본 CNI 설정의 `cniVersion` 도 0.4.0 이상인지 검사하고, 아니면 `delegate cni version is … while top level cni version is …` 오류를 낸다. (업스트림 `pkg/server/config/generator.go` `CheckVersionCompatibility`) 업스트림 Antrea v2.7.0 의 `antrea-cni.conflist` 는 `"cniVersion":"0.3.0"` 이다. (Antrea `build/charts/antrea/conf/antrea-cni.conflist`)
@@ -386,12 +386,13 @@ done
 # 2. 보조 네트워크를 달라고 했는데 Multus 가 결과를 적지 않은 Running Pod (jq 필요)
 kubectl get pods -A -o json | jq -r '.items[]
   | select(.status.phase=="Running")
-  | select(.metadata.annotations["k8s.v1.cni.cncf.io/networks"] != null)
+  | select(.metadata.annotations["k8s.v1.cni.cncf.io/networks"] != null
+      or .metadata.annotations["v1.multus-cni.io/default-network"] != null)
   | select(.metadata.annotations["k8s.v1.cni.cncf.io/network-status"] == null)
   | "\(.metadata.namespace)/\(.metadata.name)"'
 ```
 
-[추론] 2번은 `network-status` 를 Multus 가 적는다는 점(4.4)에 기댄다. Multus 를 거치지 않고 뜬 Pod 에는 이 어노테이션이 없을 것이다. 1번의 경로는 렌더링된 `hostPath` 마운트(`/host/etc/cni/net.d`·`/host/run`)와 데몬 설정의 `socketDir` 에서 읽었고, 이미지에 `ls` 가 있는 것까지 확인했다. 클러스터에서 돌려 보지는 못했다.
+[추론] 2번은 `network-status` 를 Multus 가 적는다는 점(4.4)에 기댄다. Multus 를 거치지 않고 뜬 Pod 에는 이 어노테이션이 없을 것이다. 다만 Pod 는 그대로인데 노드 재부팅 등으로 샌드박스만 다시 만들어진 경우에는 옛 `network-status` 가 남아 이 명령에 안 걸릴 수 있다. 그런 Pod 는 4.4 처럼 `ip addr` 로 직접 본다. 1번의 경로는 렌더링된 `hostPath` 마운트(`/host/etc/cni/net.d`·`/host/run`)와 데몬 설정의 `socketDir` 에서 읽었고, 이미지에 `ls` 가 있는 것까지 확인했다. 클러스터에서 돌려 보지는 못했다.
 
 [추론] 기대 출력은 렌더링 결과와 업스트림 소스에서 읽은 것이다. ConfigMap 은 kapp `versioned` 어노테이션 때문에 `multus-daemon-config-ver-N` 꼴로 생기고 최근 5개를 남기며(`kapp.k14s.io/num-versions: "5"`), `versioned-keep-original` 때문에 원래 이름 `multus-daemon-config` 도 함께 남는다고 본다. 데몬 로그의 `Generated MultusCNI config` 줄은 `manager.go` 의 로그 문구다.
 
@@ -422,7 +423,7 @@ kubectl get pods -A -o json | jq -r '.items[]
 2. **NAD 를 `multus-cni` 네임스페이스에 두면 그 네임스페이스 사람만 쓰는 줄 안다.** [근거] 업스트림 `namespaceIsolation` 기본값은 false 이고, 패키지 데몬 설정에 그 키가 없으며 values 로 넣어도 반영되지 않는다(kapp-controller 경로에서는 rc=0 으로 무시, 2.3). [추론] 어느 네임스페이스의 Pod 든 `<ns>/<name>` 으로 다른 네임스페이스의 NAD 를 쓸 수 있다. 특정 망(관리망·스토리지망)에 붙는 NAD 는 Pod 를 만들 수 있는 모든 사람에게 열린 셈이다. 막아야 하면 승인 정책(12절 Gatekeeper)으로 `k8s.v1.cni.cncf.io/networks` 어노테이션 값을 검사하는 방법을 생각한다(검증 안 함).
 3. **NAD `config` 의 JSON 오류를 설치 때 잡을 줄 안다.** [근거] 깨진 JSON 도 렌더링 rc=0 이고, CRD 스키마는 `string` 이다(2.3). [추론] 오류는 그 NAD 를 쓰는 Pod 가 `ContainerCreating` 에서 멈출 때 처음 보인다. values 에 넣기 전에 JSON 을 따로 검사한다(4.2).
 4. **애드온을 지워도 NAD 는 남는 줄 안다.** [근거] NAD CRD 는 패키지가 깔고(렌더링 결과), bundle 에 kapp `delete-strategy` 어노테이션은 없다. CRD 를 지우면 API 서버가 그 CRD 의 모든 사용자 객체를 지운다. (Kubernetes 「Extend the Kubernetes API with CustomResourceDefinitions」 Delete a CustomResourceDefinition) [추론] 애드온 삭제는 패키지 values 로 만든 NAD 뿐 아니라 사용자가 다른 네임스페이스에 직접 만든 NAD 까지 지운다. 지우기 전에 `kubectl get net-attach-def -A -o yaml` 로 백업한다. 다른 구성 요소가 같은 CRD 를 먼저 깔아 두었다면 kapp 의 소유·삭제 동작이 달라질 수 있는데, 이 경우는 확인하지 않았다.
-5. **롤링 업데이트 중 뜬 Pod 를 믿는다.** [추론] 데몬이 정상 종료하면 `00-multus.conf` 를 지우므로(2.4) 그 사이 뜬 Pod 는 오류 없이 `eth0` 만 가질 수 있다. 애드온 업그레이드 뒤에는 보조 인터페이스가 필요한 Pod 의 `network-status` 어노테이션을 다시 확인하고, 없으면 그 Pod 를 다시 만든다. (2026-12-31 추가) [근거] 업스트림 이슈 #1527 로 확인된 동작이다(2.4). [추론] `vmware.1` → `vmware.2` 처럼 이미지만 바뀐 판도 DaemonSet 의 이미지 다이제스트가 바뀌어 노드마다 데몬 Pod 가 교체된다. 「내용 없는 갱신」이라고 확인을 건너뛰지 않는다. 확인 명령은 4.5 에 있다.
+5. **롤링 업데이트 중 뜬 Pod 를 믿는다.** [추론] 데몬이 정상 종료하면 `00-multus.conf` 를 지우므로(2.4) 그 사이 뜬 Pod 는 오류 없이 `eth0` 만 가질 수 있다. 애드온 업그레이드 뒤에는 보조 인터페이스가 필요한 Pod 의 `network-status` 어노테이션을 다시 확인하고, 없으면 그 Pod 를 다시 만든다. (2026-12-31 추가) [근거] 업스트림 이슈 #1527 에 같은 원인의 사례가 있다(2.4). [추론] `vmware.1` → `vmware.2` 처럼 이미지만 바뀐 판도 DaemonSet 의 이미지 다이제스트가 바뀌어 노드마다 데몬 Pod 가 교체된다. 「내용 없는 갱신」이라고 확인을 건너뛰지 않는다. 확인 명령은 4.5 에 있다.
 6. **`configmap.cniVersion` 을 최신(1.0.0 등)으로 올린다.** [근거] 0.4.0 이상이면 기본 CNI 설정의 판도 0.4.0 이상이어야 하고, ~~공개 VMware 번들과 upstream 의 Antrea conflist 는 0.3.0 이다(2.4). [추론] VKS 노드도 같다고 보면 데몬이 종료 코드 2 로 끝나 재시작을 되풀이하고 `00-multus.conf` 가 생기지 않을 것이다(실측 전). 기본값 0.3.1 을 그대로 두거나 노드의 Antrea conflist 판부터 본다.~~ → 공식 지원 조합의 Calico conflist 는 Calico 3.30.6·3.31.5 를 싣는 VKr 1.34~1.36 에서 0.3.1 이다(1.34.1·1.34.2·1.35.0 은 미확인, 2.4, 2026-11-19). [추론] VKr 1.36 이하에서는 올리지 않는다. 올리면 데몬이 종료 코드 2 로 끝나 `00-multus.conf` 가 생기지 않을 것이다(실측 전). VKr 1.37 은 노드의 `/etc/cni/net.d/10-calico.conflist` 판을 먼저 본다.
 7. **기존 네임스페이스에 깔려고 `createNamespace: false` 를 쓴다.** [근거] Package 스키마와 AddonConfigDefinition 에 이 키가 없고, 레거시 values 로 끄면 Namespace·LimitRange 가 렌더링되지 않는다(2.3). [추론] 그 네임스페이스가 privileged 가 아니면 데몬 Pod 가 PSA 에 거절된다. 따로 둘 이유가 없으면 기본 `multus-cni` 를 쓴다.
 8. **`host-local` IPAM 을 여러 노드에서 같은 대역으로 쓴다.** [추론] 노드마다 따로 주소를 기록하므로 노드 간에 IP 가 겹칠 수 있다(4.2). 노드 범위를 나누거나 21절 Whereabouts 를 쓴다.
@@ -434,7 +435,8 @@ kubectl get pods -A -o json | jq -r '.items[]
     - [근거] 같은 때 옛 데몬은 `/etc/cni/net.d/00-multus.conf` 도 경로로 지운다. 새 데몬은 기본 CNI 설정 파일이 새로 생기거나 바뀔 때만 이 파일을 다시 쓰고, 자기 파일이 지워진 것에는 반응하지 않는다. (v4.3.1 `manager.go` `Start`·`shouldRegenerateConfig`)
     - [추론] 그래서 두 데몬이 겹치면 새 데몬이 Running 인데도 그 노드에 새로 뜨는 Pod 가 계속 `eth0` 만 가질 수 있다. 5번과 달리 저절로 끝나지 않는다. PR #1564 는 소켓 쪽만 고쳤고, 설정 파일을 지우고 다시 쓰는 코드는 v4.3.2 에서도 같다. DaemonSet 에 probe 가 없어(렌더링 결과) Pod 상태로는 드러나지 않는다.
     - [추론] PR #1564 는 롤링 업데이트도 예로 들지만, 이 패키지의 보통 롤링 업데이트에서는 겹치지 않는다고 본다. [근거] DaemonSet 컨트롤러는 자기 소유의 Pod 가 노드에 남아 있으면 종료 중이라도 새 Pod 를 만들지 않는다(실행이 이미 끝난 Pod 는 제외). `maxSurge` 의 기본값은 0 이고 패키지는 이 값을 적지 않는다. (Kubernetes v1.37.1 `daemon_controller.go` `podsShouldBeOnNode`·`getNodesToDaemonPods`, `apps/v1/defaults.go`, 렌더링 결과) [추론] DaemonSet 을 지우고 다시 만들면 새 DaemonSet 은 옛 Pod 의 주인이 아니어서 바로 새 Pod 를 띄운다. 겹치는 길은 이쪽이다.
-    - [추론] 데몬을 다시 띄울 땐 `kubectl -n multus-cni rollout restart ds/kube-multus-ds` 나 해당 노드의 Pod 하나를 보통으로 지우는 방법(`--force` 없이)을 쓴다. 이미 꼬였으면 4.5 의 1번으로 확인하고 그 노드의 데몬 Pod 를 한 번 더 보통으로 지운다. 새 데몬이 시작할 때 소켓 디렉터리와 `00-multus.conf` 를 다시 만든다. 실측은 하지 않았다.
+    - [추론] 데몬을 다시 띄울 땐 해당 노드의 데몬 Pod 하나를 보통으로 지운다(`kubectl -n multus-cni delete pod <Pod 이름>`, `--force` 없이). 노드가 여럿이면 하나씩, 앞 노드를 4.5 의 1번으로 확인하고 넘어간다. 이미 꼬인 노드도 같은 방법이다. 새 데몬이 시작할 때 소켓 디렉터리와 `00-multus.conf` 를 다시 만든다. 지우는 동안에도 5번의 짧은 구간은 생긴다. 실측은 하지 않았다.
+    - [추론] `kubectl rollout restart` 는 권하지 않는다. 이 명령은 Pod 템플릿에 `kubectl.kubernetes.io/restartedAt` 어노테이션을 넣는데, 패키지 원본에 없는 값이라 kapp 이 다음 조정 때 지우고, 템플릿이 또 바뀌어 모든 노드의 데몬이 한 번 더 교체된다. [근거] kapp v0.66.3 기본 설정에는 `restartedAt` 을 지켜 주는 규칙이 없고, kapp-controller v0.61.2 의 PackageInstall 조정 주기 기본값은 10분이다. (kapp `pkg/kapp/config/default.go`, kapp-controller `pkg/config/config.go`) VKS 가 싣는 두 도구의 판과 주기는 확인하지 못했다. 이미 썼다면 두 번째 교체가 끝난 뒤 4.5 를 다시 확인한다.
 
 ---
 
@@ -484,4 +486,5 @@ kubectl get pods -A -o json | jq -r '.items[]
   - 업스트림 v4.3.1 소스: <https://github.com/k8snetworkplumbingwg/multus-cni/blob/v4.3.1/pkg/server/config/manager.go>, <https://github.com/k8snetworkplumbingwg/multus-cni/blob/v4.3.1/pkg/server/server.go>, <https://github.com/k8snetworkplumbingwg/multus-cni/blob/v4.3.1/pkg/server/api/api.go>, <https://github.com/k8snetworkplumbingwg/multus-cni/blob/v4.3.1/cmd/multus-daemon/main.go>, <https://github.com/k8snetworkplumbingwg/multus-cni/blob/v4.3.1/pkg/kubeletclient/kubeletclient.go>
   - grpc 권고: <https://github.com/advisories/GHSA-2v4p-qf9q-27wj>, <https://github.com/advisories/GHSA-vp52-pcj8-j9qc>, <https://github.com/advisories/GHSA-qc2q-p7wx-3px3>
   - DaemonSet 컨트롤러: <https://github.com/kubernetes/kubernetes/blob/v1.37.1/pkg/controller/daemon/daemon_controller.go>, 기본값 <https://github.com/kubernetes/kubernetes/blob/v1.37.1/pkg/apis/apps/v1/defaults.go>
+  - kapp 기본 설정: <https://github.com/carvel-dev/kapp/blob/v0.66.3/pkg/kapp/config/default.go>, kapp-controller 조정 주기: <https://github.com/carvel-dev/kapp-controller/blob/v0.61.2/pkg/config/config.go>
   - Kubernetes 「Object Names and IDs」: <https://kubernetes.io/docs/concepts/overview/working-with-objects/names/>
