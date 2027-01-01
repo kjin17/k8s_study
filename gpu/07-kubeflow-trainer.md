@@ -18,6 +18,14 @@
 
 - **[근거]** v2.3.0 차트는 CRD를 템플릿으로 옮기면서 `helm uninstall` 때 CRD도 지우게 됐고, 그러면 클러스터의 TrainJob과 런타임이 모두 사라진다. v2.4.0은 `crds.keep=true`가 기본이라 CRD를 남긴다(BREAKING). 출처: [#4122](https://github.com/kubeflow/trainer/pull/4122), 렌더링 결과 v2.3.0의 CRD에는 `helm.sh/resource-policy`가 없고 v2.4.0의 Trainer CRD 4개에는 `keep`이 있음. 다만 v2.4.0에서도 차트가 깐 기본 런타임은 `helm uninstall` 때 정리 Job(pre-delete 훅)이 지운다.
 - **[추론]** 그래서 v2.3.0을 쓰는 곳은 "지우고 새로 깔기"로 올리면 안 된다. `helm upgrade`로 올린다.
+- **[근거]** 2.3.0에서 올릴 때 `--reuse-values`는 쓰지 않는다. 이 옵션은 새 차트의 기본값을 옛 릴리스의 값으로 갈아 끼운다. 옛 기본값 `dataCache.lws.install: true`가 따라와 data cache를 안 켜도 LWS가 깔리거나, LWS가 이미 있으면 업그레이드가 실패한다. 대신 `--reset-then-reuse-values`(Helm 3.14 이상)를 쓰거나, 옵션 없이 값 파일을 `-f`로 다시 준다. 단, `dataCache.lws.install: true`를 직접 적어 둔 곳은 이렇게 해도 LWS가 깔리니 그 줄을 지우거나 `false`로 바꾼다. 출처: [#4120](https://github.com/kubeflow/trainer/pull/4120)(2027-01-01 확인)
+- **[추론]** 기본값만 쓰던 2.3.0이라면 `--reuse-values` 업그레이드는 LWS까지 가기 전에 렌더링에서 멈출 것으로 보인다. 2.4.0 차트에 2.3.0의 `values.yaml`을 끼워 `helm template`으로 그리면 `prometheus.enabled`를 못 찾아 실패한다. 클러스터에서 확인한 것은 아니다.
+
+  ```bash
+  helm upgrade kubeflow-trainer oci://ghcr.io/kubeflow/charts/kubeflow-trainer \
+    -n kubeflow-system --version 2.4.0 --reset-then-reuse-values
+  ```
+
 - **[근거]** Trainer 차트에 딸린 JobSet 차트는 CRD를 `crds/` 폴더에 둔다. Helm은 이 폴더의 CRD를 업그레이드하지 않는다. 출처: [JobSet v0.13.0 차트](https://github.com/kubernetes-sigs/jobset/tree/v0.13.0/charts/jobset/crds), [Helm CRD 안내](https://helm.sh/docs/chart_best_practices/custom_resource_definitions/)
 - **[추론]** `helm upgrade`만 하면 JobSet 컨트롤러는 0.13.0인데 CRD는 0.12.0으로 남는다. 새 필드(`scheduling`, `activeDeadlineSeconds`)는 모두 기본 꺼짐이라 당장 드러나지 않을 수 있지만, 아래처럼 CRD를 먼저 맞춘다.
 
