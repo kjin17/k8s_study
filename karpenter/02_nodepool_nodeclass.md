@@ -190,3 +190,4 @@ spec:
     httpProtocolIPv6: disabled
     httpPutResponseHopLimit: 1   # 보안 강화
     httpTokens: required         # IMDSv2 필수
+```

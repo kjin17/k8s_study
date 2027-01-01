@@ -146,11 +146,15 @@ spec:
   entrypoint: python -c "import ray; ray.init(); print(ray.cluster_resources())"
 
   # 기존 RayCluster 참조
+  # ~~ray.io/cluster-name~~ → ray.io/cluster. KubeRay 는 이 키에서만 클러스터 이름을 읽는다.
+  #   다른 키를 적으면 기존 클러스터를 찾지 못한다 (2027-01-01 정정, v1.8.0 소스와 공식 샘플)
   clusterSelector:
-    ray.io/cluster-name: my-ray-cluster
+    ray.io/cluster: my-ray-cluster
 
   shutdownAfterJobFinishes: false   # 기존 클러스터 유지
 ```
+
+출처: KubeRay v1.8.0 [`constant.go`](https://github.com/ray-project/kuberay/blob/v1.8.0/ray-operator/controllers/ray/utils/constant.go) `RayJobClusterSelectorKey`, [`rayjob_controller.go`](https://github.com/ray-project/kuberay/blob/v1.8.0/ray-operator/controllers/ray/rayjob_controller.go), 공식 샘플 [`ray-job.use-existing-raycluster.yaml`](https://github.com/ray-project/kuberay/blob/v1.8.0/ray-operator/config/samples/ray-job.use-existing-raycluster.yaml) [근거] (2027-01-01 확인)
 
 ---
 

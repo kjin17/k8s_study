@@ -320,7 +320,12 @@ kubectl delete nodepool default spot-pool
 kubectl delete ec2nodeclass default
 helm uninstall karpenter --namespace karpenter
 aws cloudformation delete-stack --stack-name "Karpenter-${CLUSTER_NAME}"   # 실습 1 에서 만든 역할·정책·큐
+# 이 클러스터 태그가 붙은, Karpenter 가 만든 launch template 을 지운다. jq 필요 (2027-01-01 덧붙임, 공식 정리 스크립트)
+aws ec2 describe-launch-templates --filters "Name=tag:karpenter.k8s.aws/cluster,Values=${CLUSTER_NAME}" |
+    jq -r ".LaunchTemplates[].LaunchTemplateName" |
+    xargs -I{} aws ec2 delete-launch-template --launch-template-name {}
 eksctl delete cluster --name ${CLUSTER_NAME}
 ```
 
 > 수동 삭제와 드리프트의 근거: [Karpenter 문서 Disruption](https://karpenter.sh/docs/concepts/disruption/) 의 Manual Methods·Drift 절, 코어 v1.16.0 `pkg/apis/v1/nodepool.go` 의 `Hash()`(`spec.template` 으로 해시를 만든다) [근거] (2026-12-30 확인)
+> launch template 삭제의 근거: Karpenter v1.16.0 Getting Started 의 [`step17-cleanup.sh`](https://github.com/aws/karpenter-provider-aws/blob/v1.16.0/website/content/en/docs/getting-started/getting-started-with-karpenter/scripts/step17-cleanup.sh) [근거] (2027-01-01 확인, 실제 계정에서 실행해 보지는 않았다)
