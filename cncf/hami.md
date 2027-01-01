@@ -118,7 +118,7 @@ kubectl exec -n hami-test gpu-pod -- nvidia-smi    # 전체 메모리가 3000MiB
 2. **`nvidia.com/gpu: 1`만 적으면 여전히 한 장 전체다.** `gpumem`을 같이 적어야 나눠 쓴다. `nvidia.com/gpu: 2`는 같은 GPU의 두 조각이 아니라 서로 다른 GPU 두 장이다. [근거: 7, 13]
 3. **`gpumem`만 적으면 연산 한도는 없다.** 연산도 나누려면 `nvidia.com/gpucores: 30`처럼 적는다. 이때도 기본 설정에서는 같은 GPU에서 우선순위가 같거나 높은 다른 컨테이너가 일할 때만 한도가 걸린다. 항상 걸려면 `force` 모드를 쓴다. [근거: 7, 8]
 4. **`gpu=on` 라벨이 없으면 device plugin이 뜨지 않는다.** 차트의 기본 nodeSelector가 이 라벨이다. [근거: 9, 11]
-5. **GPU Operator 25.10부터는 `runtimeClassName: nvidia`를 적는다.** 이 판부터 CDI가 기본으로 켜지면서 Operator가 `nvidia` 런타임을 기본 런타임으로 두지 않는다. 위 예시는 CDI를 껐지만 HAMi 문서가 안내하는 대로 이 값을 함께 적었다. HAMi 값에 적으면 GPU를 요청한 Pod에도 웹훅이 같은 값을 넣어 준다. [근거: 9, 14, 15]
+5. **GPU Operator 25.10부터는 `runtimeClassName: nvidia`를 적는다.** 이 판부터 CDI가 기본으로 켜지면서 Operator가 `nvidia` 런타임을 기본 런타임으로 두지 않는다. 위 예시는 CDI를 껐지만 HAMi 문서가 안내하는 대로 이 값을 함께 적었다. HAMi 값에 적으면, `runtimeClassName`을 따로 적지 않은 GPU Pod에는 웹훅이 같은 값을 넣어 준다. 다른 스케줄러를 `schedulerName`에 적었거나 `hami.io/webhook: ignore` 라벨이 붙은 Pod·네임스페이스는 웹훅이 건너뛴다. [근거: 9, 11, 14, 15, 23]
 
 ## 언제 쓰고 언제 안 쓰나
 
@@ -192,3 +192,4 @@ HAMi-DRA는 Kubernetes 1.34 이상, `DRAConsumableCapacity` 기능 게이트, CD
 20. CNCF 프로젝트 페이지: <https://www.cncf.io/projects/hami/>
 21. 릴리스 목록: <https://github.com/Project-HAMi/HAMi/releases>
 22. HAMi-DRA 릴리스 목록: <https://github.com/Project-HAMi/HAMi-DRA/releases>
+23. 웹훅의 대상 Pod 판단 코드와 차트 템플릿, v2.11.1 (2027-01-01 확인): <https://github.com/Project-HAMi/HAMi/blob/v2.11.1/pkg/scheduler/webhook.go>, <https://github.com/Project-HAMi/HAMi/blob/v2.11.1/charts/hami/templates/scheduler/webhook.yaml>
