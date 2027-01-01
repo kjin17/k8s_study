@@ -106,6 +106,15 @@ curl -s -H 'Content-Type: application/json' \
 3. **`control-plane` 라벨이 붙은 네임스페이스에는 올리지 않는다.** 웹훅이 이런 네임스페이스를 건너뛰어 모델 내려받기가 빠지고, Pod는 `/mnt/models`를 못 찾아 실패한다. [근거: 11]
 4. **Restricted Pod 보안을 강제하는 네임스페이스에서는 거부될 수 있다.** 렌더링한 sklearn 런타임과 storage-initializer에는 `seccompProfile`이 없고, Restricted는 이 값을 요구한다. `spec.predictor.securityContext.seccompProfile.type: RuntimeDefault`를 더하면 이 항목은 채워진다. **[추론]** (9와 12를 대조, 실측하지 않음) 기본 개념은 [`../podsecurity_admission.md`](../podsecurity_admission.md)에 있다.
 
+## 보안 공지: `storageUri`로 내부 주소에 요청 보내기 (2027-01-01 확인)
+
+v0.21.0에는 알려진 높음(High) 등급 결함이 있다. `InferenceService`를 만들 수 있는 사용자가 `storageUri`에 내부 `http(s)://` 주소를 적으면, storage-initializer가 클러스터 안에서 그 주소로 요청을 보낸다(SSRF, GHSA-9qqf-96g5-8234). 공지는 Pod를 만들 권한이 없는 사용자도 이 길로 내부 서비스에 닿는 것을 보였고, 클라우드 메타데이터 주소도 같은 경로로 닿을 수 있다고 적는다. [근거: 21]
+
+- **영향받는 판**: 공지에는 0.5.0 이상이고, 고친 판 칸은 비어 있다. [근거: 21]
+- **고친 코드**: 수정 커밋은 v0.22.0-rc0부터 들어 있다. v0.21.0과 `release-0.21` 브랜치에는 없다. 그래서 오늘 기준으로 수정이 든 정식 판은 없고, 0.22는 아직 사전 판(rc1)이다. [근거: 16, 22]
+- **0.22로 올릴 때 걸릴 것**: 수정된 코드는 `http(s)://` 모델 주소가 사설 IP이거나, 이름이 `.svc`·`.cluster.local`·`.internal`로 끝나거나, 이름을 풀어 보니 사설 IP이면 거절한다. 사내 파일 서버에서 `http(s)://`로 모델을 받는 곳은 모델을 못 받게 된다. 이 검사를 끄는 운영용 설정은 v0.22.0-rc1의 해당 코드에서 찾지 못했다. [근거: 22, 23]
+- **그때까지 할 수 있는 것**: `InferenceService`를 만들고 고치는 권한을 믿는 사용자로 좁힌다. 모델을 받는 Pod가 나갈 수 있는 곳을 NetworkPolicy 등으로 제한한다. 공지에 적힌 방법은 아니고 시험하지도 않았다. **[추론]**
+
 ## 언제 쓰고 언제 안 쓰나
 
 아래 판단은 **[추론]**이고, 괄호에 적은 사실만 출처가 있다.
@@ -153,7 +162,7 @@ curl -s -H 'Content-Type: application/json' \
 
 ## 출처
 
-모두 2026-12-29에 확인했다.
+따로 적지 않은 것은 모두 2026-12-29에 확인했다.
 
 1. KServe 리포 README와 라이선스, v0.21.0: <https://github.com/kserve/kserve/tree/v0.21.0>
 2. CNCF 블로그, KServe becomes a CNCF incubating project: <https://www.cncf.io/blog/2025/11/11/kserve-becomes-a-cncf-incubating-project/>
@@ -175,3 +184,6 @@ curl -s -H 'Content-Type: application/json' \
 18. 설치 의존성: <https://kserve.github.io/website/docs/install/dependencies>
 19. KServe: The next generation of KFServing (2021-09-27): <https://kserve.github.io/website/blog/kfserving-transition>
 20. cert-manager 지원 판과 Kubernetes 범위: <https://cert-manager.io/docs/releases/>
+21. 보안 공지 GHSA-9qqf-96g5-8234 (2026-10-07 공개, 2027-01-01 확인): <https://github.com/kserve/kserve/security/advisories/GHSA-9qqf-96g5-8234>
+22. 수정 커밋 cf14d1f (2027-01-01 확인): <https://github.com/kserve/kserve/commit/cf14d1fa296f6b7c1bec25f3dbac58c2c16a68fe>
+23. 모델 주소 검사 코드, v0.22.0-rc1 (2027-01-01 확인): <https://github.com/kserve/kserve/blob/v0.22.0-rc1/python/storage/kserve_storage/kserve_storage.py>, <https://github.com/kserve/kserve/blob/v0.22.0-rc1/pkg/utils/http_storage.go>
