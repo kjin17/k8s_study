@@ -2,7 +2,7 @@
 
 CNCF(Cloud Native Computing Foundation)에 있는 오픈소스를 한 번에 하나씩, 처음 듣는 사람도 5분이면 읽을 한 장으로 소개한다.
 
-> 시작: 2026-12-29. 진행: **78개 중 1개**.
+> 시작: 2026-12-29. 진행: **78개 중 2개**.
 > 목록 기준: [CNCF landscape](https://landscape.cncf.io/)의 원본 [`landscape.yml`](https://raw.githubusercontent.com/cncf/landscape/master/landscape.yml), 2026-12-29 확인.
 > Graduated 41개와 Incubating 38개, 합쳐 79개다. 이 리포 전체가 다루는 Kubernetes를 빼면 78개다. Sandbox와 Archived는 넣지 않았다.
 
@@ -19,7 +19,7 @@ CNCF(Cloud Native Computing Foundation)에 있는 오픈소스를 한 번에 하
 | # | 프로젝트 | 단계 | 한 줄 설명 | 분량 | 소개 | 이 리포의 관련 자료 |
 |---|---|---|---|---|---|---|
 | 1 | [KServe](https://kserve.github.io/website/) | Incubating | AI 모델을 Kubernetes에서 API로 서비스 | 보통 | [2026-12-29](kserve.md) | - |
-| 2 | [HAMi](https://project-hami.github.io/HAMi/) | Incubating | GPU 한 장을 여러 Pod가 나눠 쓰게 함 | 보통 | 예정 | [GPU 나눠 쓰기](../gpu/04-gpu-sharing.md) |
+| 2 | [HAMi](https://project-hami.io/) | Incubating | GPU 한 장을 여러 Pod가 나눠 쓰게 함 | 보통 | [2026-12-30](hami.md) | [GPU 나눠 쓰기](../gpu/04-gpu-sharing.md) |
 | 3 | [KEDA](https://keda.sh/) | Graduated | 큐 길이 같은 이벤트로 Pod 수를 조절 | 보통 | 예정 | - |
 | 4 | [Fluid](https://fluid-cloudnative.github.io/) | Incubating | AI·빅데이터 작업용 데이터 캐시와 가속 | 보통 | 예정 | - |
 | 5 | [Kubeflow](https://kubeflow.org) | Graduated | AI 플랫폼 도구 모음 | 짧게 | 예정 | [Kubeflow Trainer](../gpu/07-kubeflow-trainer.md) |
@@ -110,3 +110,4 @@ CNCF(Cloud Native Computing Foundation)에 있는 오픈소스를 한 번에 하
 ## 진행 기록
 
 - 2026-12-29: 목록을 만들고 첫 번째로 [KServe](kserve.md)를 소개했다.
+- 2026-12-30: [HAMi](hami.md)를 소개했다. KServe 문서의 근거 번호 하나를 보탰다.

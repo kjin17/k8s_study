@@ -87,7 +87,7 @@ flowchart LR
 ### 4.3.1+vmware.1 → vmware.2 에서 바뀐 것 (2026-12-31 추가)
 
 - [근거] Package 는 이름·판·revision(25837210 → 25922854)·이미지 태그·어노테이션에 든 AddonConfigDefinition 만 다르다. values 스키마는 같다. bundle 은 `images.yml` 의 이미지 태그와 다이제스트만 다르고 `config/` 는 같다. (두 저장소의 패키지 원본과 bundle `diff`)
-- [근거] AddonConfigDefinition 은 이름 말고 템플릿 두 곳도 바뀌었다. 입력 Cluster 와 출력 Secret 의 이름을 만들 때 `{{.Cluster.name}}` 대신 `{{.Cluster.name | lower}}` 를 쓴다. (같은 곳) [추론] 쿠버네티스 객체 이름은 원래 소문자만 받으므로 Secret 이름 `<cluster>-multus-cni` 는 달라지지 않는다.
+- [근거] AddonConfigDefinition 은 이름 말고 템플릿 두 곳도 바뀌었다. 입력 Cluster 와 출력 Secret 의 이름을 만들 때 `{{.Cluster.name}}` 대신 `{{.Cluster.name | lower}}` 를 쓴다. (같은 곳) [추론] Cluster·Secret 이름은 원래 소문자만 받으므로 Secret 이름 `<cluster>-multus-cni` 는 달라지지 않는다.
 - [근거] 이미지에 든 실행 파일 넷(`multus-daemon`·`multus-shim`·`install_multus`·`passthru`)의 Go 가 1.26.9 → 1.26.10 으로 올랐다. `multus-daemon` 의 모듈은 `golang.org/x/net`(v0.61.0)·`sys`(v0.49.0)·`term`(v0.47.0)·`text`(v0.43.0) 넷만 올랐고, 나머지는 업스트림 v4.3.1 `go.mod` 와 같다. 베이스 이미지(Photon OS 5.0)는 패키지 39개 가운데 `ca-certificates`·`ca-certificates-pki`·`nss-libs` 셋이 올랐다. (두 이미지의 빌드 정보와 rpm 목록)
 - [근거] `google.golang.org/grpc` 는 v1.82.1 그대로다. GitHub 권고 GHSA-2v4p-qf9q-27wj(High)·GHSA-vp52-pcj8-j9qc(High)·GHSA-qc2q-p7wx-3px3(Medium)의 영향 범위에 이 판이 든다. 셋 가운데 둘은 xDS 서버 기능, 하나는 원격에서 잘게 쪼갠 DATA 프레임을 보내는 메모리 고갈이다. Multus v4.3.1 소스에서 grpc 를 가져다 쓰는 곳은 `pkg/kubeletclient` 하나이고, 노드의 kubelet pod-resources 유닉스 소켓에 붙는 클라이언트다. [추론] 그래서 이미지 검사기가 세 건을 보고할 수 있지만 원격 공격자가 닿는 자리는 아니라고 본다. 판정은 Broadcom 지원에 확인한다.
 - [근거] 업스트림은 v4.3.2(2026-11-05)까지 나갔다. grpc 를 v1.83.2 로 올렸고, 옛 데몬이 새 데몬의 소켓을 지우는 버그를 고쳤으며(PR #1564, 6절 12번), 빠른 설치 매니페스트에 `priorityClassName: system-node-critical` 을 넣었다(PR #1556). (업스트림 v4.3.2 릴리스) [추론] `vmware.2` 의 판 번호와 grpc 판은 4.3.1 그대로이므로 이 수정들은 들어 있지 않다고 본다. Broadcom 이 따로 가져다 넣은 패치가 있는지는 소스가 공개되지 않아 확인하지 못했다.
@@ -183,8 +183,8 @@ spec:
 - [근거] kubelet·런타임은 디렉터리에서 알파벳 순으로 첫 번째 CNI 설정을 쓴다. (업스트림 `docs/how-to-use.md`)
 - [추론] 위 세 가지를 합치면, 데몬 Pod 가 정상 종료된 노드에서는 `00-multus.conf` 가 사라지고 런타임이 바로 ~~`10-antrea.conflist`~~ → `10-calico.conflist` 같은 기본 CNI 를 쓴다. 이때 만들어지는 Pod 는 **오류 없이 `eth0` 만 갖고 뜬다.** DaemonSet 롤링 업데이트·애드온 업그레이드 중 그 노드에 뜬 Pod 가 보조 인터페이스 없이 떠 있을 수 있다. 반대로 노드가 갑자기 죽는 등 정상 종료가 아니면 파일이 남아, 데몬이 없는 동안 shim 이 소켓에 못 붙어 Pod 생성이 실패할 수 있다.
 - [근거] (2026-12-31 추가) 앞 줄의 「오류 없이 `eth0` 만」은 업스트림 이슈 #1527 에 실제 사례가 있다. v4.2.4 thick + Flannel 에서 `kubectl rollout restart` 뒤 데몬이 돌아올 때까지 뜬 Pod 가 기본 CNI 의 `eth0` 으로 Running 이 됐고 네트워크 어노테이션은 무시됐다. 재현 절차는 `net1` 을 더하는 `k8s.v1.cni.cncf.io/networks` 가 아니라 `eth0` 자체를 바꾸는 `v1.multus-cni.io/default-network` 를 썼고, 이슈는 `networks` 도 같이 무시된다고 적는다.
-- [근거] (2026-12-31 추가) 종료를 기다리는 10초 동안은 다르다. 데몬의 `/readyz` 가 500 을 돌려주고, shim 은 CNI ADD 전에 `/readyz` 를 0.1초 간격으로 최대 60초 기다린다. (`cmd/multus-daemon/main.go`, `pkg/server/server.go`, `pkg/server/api/api.go`) [추론] 그래서 이 10초 안에 만들어지기 시작한 Pod 는 새 데몬이 60초 안에 뜨면 보조 인터페이스까지 받고, `00-multus.conf` 가 지워진 뒤 새 데몬이 다시 쓸 때까지가 조용히 빠지는 구간이다.
-- [근거] (2026-12-31 추가) 업스트림 본줄기에는 이 파일을 남기는 설정 `cleanupConfigOnExit`(기본 `true`)가 들어왔다(PR #1550, 2026-11-27 머지). v4.3.2 보다 뒤라 아직 릴리스 전이다. `false` 로 두면 데몬이 없는 동안 Pod 는 기본 CNI 로 넘어가지 않고 기다리다 실패한다. [추론] 이 설정이 든 판을 VKS 가 싣더라도 values 로 바꿀 수 있는 데몬 설정은 세 키뿐이라(2.3), 패키지가 그 키를 열어 줘야 쓸 수 있다. 지금 판에 `configmap.cleanupConfigOnExit: false` 를 넣어 렌더링하면 오류 없이 무시된다.
+- [근거] (2026-12-31 추가) 종료를 기다리는 10초 동안은 다르다. 데몬의 `/readyz` 가 500 을 돌려주고, shim 은 CNI ADD 전에 `/readyz` 를 0.1초 간격으로 최대 60초 기다린다. (`cmd/multus-daemon/main.go`, `pkg/server/server.go`, `pkg/server/api/api.go`, `pkg/server/api/shim.go` `CmdAdd`) [추론] 그래서 이 10초 안에 만들어지기 시작한 Pod 는 새 데몬이 60초 안에 뜨면 보조 인터페이스까지 받고, `00-multus.conf` 가 지워진 뒤 새 데몬이 다시 쓸 때까지가 조용히 빠지는 구간이다.
+- [근거] (2026-12-31 추가) 업스트림 본줄기에는 이 파일을 남기는 설정 `cleanupConfigOnExit`(기본 `true`)가 들어왔다(PR #1550, 2026-11-27 머지). v4.3.2 보다 뒤라 아직 릴리스 전이다. `false` 로 두면 데몬이 없는 동안 Pod 는 기본 CNI 로 넘어가지 않고 기다리다 실패한다. [추론] 이 설정이 든 판을 VKS 가 싣더라도 values 로 바꿀 수 있는 데몬 설정은 세 키뿐이라(2.3), 패키지가 그 키를 열어 줘야 쓸 수 있다. 지금 판에 `configmap.cleanupConfigOnExit: false` 를 `--data-values-file` 로 넘겨 렌더링하면 오류 없이 무시된다(`#@data/values` 파일로 만들어 `-f` 로 넘기면 모르는 키라 rc=1).
 - [근거] `configmap.cniVersion` 을 `0.4.0` 이상으로 올리면 데몬은 기본 CNI 설정의 `cniVersion` 도 0.4.0 이상인지 검사하고, 아니면 `delegate cni version is … while top level cni version is …` 오류를 낸다. (업스트림 `pkg/server/config/generator.go` `CheckVersionCompatibility`) 업스트림 Antrea v2.7.0 의 `antrea-cni.conflist` 는 `"cniVersion":"0.3.0"` 이다. (Antrea `build/charts/antrea/conf/antrea-cni.conflist`)
 - [근거] 이 검사는 설정 관리자를 만드는 단계에서 돌고, 실패하면 데몬은 `failed to create the configuration manager for the primary CNI plugin` 로그를 남기고 종료 코드 2로 끝난다. (`cmd/multus-daemon/main.go`)
 - [근거] (지원 밖 조합인 Antrea 클러스터, 1절) 공개된 VMware Antrea 번들 `antrea:v2.6.1_vmware.1-tkg.2` 의 `antrea-cni.conflist` 는 `"cniVersion":"0.3.0"` 이고, VMware 오버레이는 `antrea-config` ConfigMap 만 바꾸며 conflist 는 건드리지 않고, AntreaConfig 에도 `cniVersion` 을 바꿀 자리가 없다. 현행 VKr 1.34~1.37 이 싣는 Antrea 판(2.4.5·2.5.3·2.6.3·2.7.0)의 upstream conflist 도 모두 0.3.0 이다. 다만 VKr 이 싣는 VMware 번들 그 자체(예: 2.7.0+vmware.1)는 공개 태그가 없어 직접 열지 못했다. (2026-11-14 확인)
@@ -378,7 +378,8 @@ ls /opt/cni/bin/          # multus-shim 과, NAD 가 쓰는 ipvlan·macvlan·hos
 (2026-12-31 추가) 업그레이드 뒤에는 아래 둘을 더 본다. 노드 셸 없이 데몬 컨테이너의 `ls` 로 볼 수 있다.
 
 ```bash
-# 1. 노드마다 설정 파일과 소켓이 둘 다 있는지. 하나라도 없으면 6절 12번
+# 1. 노드마다 설정 파일과 소켓이 둘 다 있는지. 잠시 뒤 다시 봐도 없으면 6절 12번
+#    (막 뜬 데몬은 소켓을 먼저 열고 설정 파일을 나중에 쓴다)
 for p in $(kubectl -n multus-cni get pods -l name=multus -o name); do
   echo "$p"; kubectl -n multus-cni exec "$p" -c kube-multus -- \
     ls -l /host/etc/cni/net.d/00-multus.conf /host/run/multus/multus.sock
@@ -488,3 +489,4 @@ kubectl get pods -A -o json | jq -r '.items[]
   - DaemonSet 컨트롤러: <https://github.com/kubernetes/kubernetes/blob/v1.37.1/pkg/controller/daemon/daemon_controller.go>, 기본값 <https://github.com/kubernetes/kubernetes/blob/v1.37.1/pkg/apis/apps/v1/defaults.go>
   - kapp 기본 설정: <https://github.com/carvel-dev/kapp/blob/v0.66.3/pkg/kapp/config/default.go>, kapp-controller 조정 주기: <https://github.com/carvel-dev/kapp-controller/blob/v0.61.2/pkg/config/config.go>
   - Kubernetes 「Object Names and IDs」: <https://kubernetes.io/docs/concepts/overview/working-with-objects/names/>
+- (2027-01-01 확인) 업스트림 v4.3.1 `shim.go`(ADD 전 대기): <https://github.com/k8snetworkplumbingwg/multus-cni/blob/v4.3.1/pkg/server/api/shim.go>, `main.go`(소켓을 연 뒤 설정 파일을 쓰는 순서): <https://github.com/k8snetworkplumbingwg/multus-cni/blob/v4.3.1/cmd/multus-daemon/main.go>

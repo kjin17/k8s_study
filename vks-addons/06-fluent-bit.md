@@ -196,7 +196,7 @@ fluent_bit:
 
 - [근거] Secret 의 **키 이름**(`tls_http.crt`)이 Pod 안 `/etc/ssl/certs/` 아래 파일 이름이 된다. `tls.ca_file` 을 쓰면 `daemonset.secretName` 이 필요하다. 성공하면 Pod 로그에 `HTTP status=200` 이 보이고 `no upstream connections available` 같은 오류가 없어야 한다. (Package Reference 의 「Fluent Bit TLS Configuration」, 9.0)
 - [근거] 문서는 이 기능을 「Fluent Bit 4.0.x 이상에서 TLS 지원」이라고 적는다. [추론] 업스트림 Fluent Bit 의 TLS 출력은 그보다 오래된 기능이므로, 이 문장은 **패키지가 Secret 을 마운트해 주는 `secretName` 칸이 4.0.x 패키지부터 생겼다**는 뜻으로 읽는 편이 맞다.
-- [추론] Secret 은 values 밖에서 만든 리소스라 애드온을 지워도 남고, 인증서를 갈아도 패키지가 알지 못한다. 교체 뒤에는 DaemonSet 을 재시작해 새 파일을 읽게 한다(`kubectl -n tanzu-system-logging rollout restart ds/fluent-bit`, DaemonSet 이름은 먼저 `kubectl get ds -n tanzu-system-logging` 으로 확인).
+- [추론] Secret 은 values 밖에서 만든 리소스라 애드온을 지워도 남고, 인증서를 갈아도 패키지가 알지 못한다. 교체 뒤에는 DaemonSet 을 재시작해 새 파일을 읽게 한다(`kubectl -n tanzu-system-logging rollout restart ds/fluent-bit`, DaemonSet 이름은 먼저 `kubectl get ds -n tanzu-system-logging` 으로 확인). (2027-01-01 추가) [추론] 이 명령이 Pod 템플릿에 넣는 어노테이션은 패키지 원본에 없어서, kapp 이 다음 조정 때 지우며 DaemonSet 을 한 번 더 교체할 수 있다(근거는 [20절](20-multus.md) 6절 12번).
 
 ### 3.3 Add-on 방식, VCF CLI
 

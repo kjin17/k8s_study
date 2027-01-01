@@ -141,6 +141,9 @@ flowchart TB
 | 수락 확인 | 노드 allocatable `nvidia.com/gpu` ≥ 1 | `DeviceClass`·`ResourceSlice` 에 GPU 가 보임 |
 
 - [근거] DRA 모드로 렌더링하면 `DeviceClass` 3개(`gpu.nvidia.com`·`mig.nvidia.com`·`vfio.gpu.nvidia.com`)와 `ValidatingAdmissionPolicy` `resourceslices-policy-dra-driver-nvidia-gpu` 가 더 나온다. (3절)
+- (2027-01-01 추가) [근거] DRA 모드로 렌더링한 `gpu.nvidia.com` DeviceClass 에는 `extendedResourceName: nvidia.com/gpu` 가 들어 있다(차트가 `resource.k8s.io/v1` 을 쓸 때. kube-version 1.35·1.36·1.37 로 그려 모두 확인). 이 이름으로 옛 `nvidia.com/gpu` 요청을 DRA 로 받는 기능(`DRAExtendedResource`)은 Kubernetes 1.35 에서는 알파로 기본 꺼짐, 1.36 에서 베타로 기본 켜짐, 1.37 에서 GA 다. (차트 `deviceclass-gpu.yaml`, Kubernetes `kube_features.go`)
+- (2027-01-01 추가) [추론] 그래서 VKr 1.36 이상이면 `limits` 에 `nvidia.com/gpu` 를 적은 옛 매니페스트도 DRA 모드에서 스케줄될 것으로 보인다. VKr 1.35 에서는 이 게이트를 켜지 않는 한 Pending 으로 남는다. VKr 이 게이트 기본값을 바꾸는지는 확인하지 못했고, 클러스터에서 시험하지도 않았다. 업스트림 GPU Operator 가 관리하는 DeviceClass 와는 다르다([`../gpu/05-dra.md`](../gpu/05-dra.md) 3.6).
+- (2027-01-01 추가) [근거] 9.1 VKS Add-ons Release Notes(Last Updated December 18, 2026)에는 DRA 라는 말이 나오지 않는다. DRA 모드의 조건과 값은 위 설치 문서와 Add-on Reference 에서 본다.
 - [근거] ComputeDomain(멀티노드 NVLink 용 IMEX) 은 문서 예시가 모두 끈다. 컨트롤러는 `draDriver.enabled` 와 `draDriver.resources.computeDomains.enabled` 가 둘 다 켜져야 뜬다. (Add-on Reference)
 - [근거] vGPU 가 MIG 로 잘린 경우를 포함해, 워커 VM 에 보이는 장치 종류(type `gpu` 또는 `mig`)에 맞춰 `gpu.nvidia.com`·`mig.nvidia.com` 을 고르라고 적는다. 맞는 장치가 없는 클래스를 고르면 claim 이 Pending 으로 남는다. (Run and verify a GPU workload)
 - [추론] 업스트림 개념(MIG·time-slicing 차이, DRA API)은 [`../gpu/04-gpu-sharing.md`](../gpu/04-gpu-sharing.md)·[`../gpu/05-dra.md`](../gpu/05-dra.md)를 본다. VKS 에서 달라지는 건 모드 전환이 AddonConfig 값 하나로 끝난다는 점과, 그 전환을 막아 주는 장치가 없다는 점이다.
@@ -403,7 +406,7 @@ DRA 모드 시험은 `ResourceClaimTemplate`(`deviceClassName: gpu.nvidia.com`, 
 
 ---
 
-## 출처 (모두 2026-12-01 확인)
+## 출처 (따로 적지 않은 것은 모두 2026-12-01 확인)
 
 Broadcom TechDocs (모두 Last Updated November 25, 2026):
 
@@ -427,3 +430,4 @@ NVIDIA·Kubernetes:
 
 - 차트: `projects.packages.broadcom.com/vsphere/supervisor/vks-standard-packages/3.8.0-20261118/vks-addons-helm/gpu-operator` `26.3.3+vmware.1-vks.1`, 업스트림 `nvidia/gpu-operator` `v26.3.3`
 - 도구: helm v4.3.2
+- (2027-01-01 확인) `DRAExtendedResource` 게이트: <https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/features/kube_features.go>, DRA 드라이버 차트와 릴리스 노트는 위와 같은 주소
