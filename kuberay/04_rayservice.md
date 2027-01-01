@@ -287,7 +287,7 @@ spec:
 ```yaml
         deployments:
           - name: MyModel
-            num_replicas: 2
+            # ~~num_replicas: 2~~ → 숫자로 적은 num_replicas 는 설정 YAML 에서도 autoscaling_config 와 같이 못 쓴다 (2027-01-01 정정, Ray 2.61.0 에서 실측)
             max_ongoing_requests: 100
             autoscaling_config:
               min_replicas: 1

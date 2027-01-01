@@ -173,7 +173,7 @@ EOF
 meshConfig:
   enableTracing: true
   defaultConfig:
-    tracing: {}          # 옛 추적 옵션은 비워 둔다
+    tracing: {}          # 옛 추적 옵션은 쓰지 않는다. 함께 주는 값 파일에 tracing.sampling 이 있으면 {} 로는 안 지워지니 그 줄을 직접 지운다
   extensionProviders:    # 목록은 합쳐지지 않고 통째로 바뀐다. 이미 쓰던 provider 가 있으면 같이 적는다
     - name: jaeger
       opentelemetry:
