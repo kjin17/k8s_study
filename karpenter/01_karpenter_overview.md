@@ -44,6 +44,8 @@ AWS가 개발하여 2021년 출시, ~~2023년 CNCF Sandbox 프로젝트로 기�
 
 ## 설치 (AWS EKS)
 
+> ⚠️ 아래는 1.0 시절의 IRSA 방식 예시라 그대로 따라 하지 않는다. 실제로 설치할 때는 [06 실습 1](06_hands_on.md#실습-1-eks-클러스터--karpenter-설치)의 1.16.0 절차를 쓴다. 아래 예시가 붙이는 `KarpenterControllerPolicy-…` 정책은 1.16.0 [공식 CloudFormation 템플릿](https://github.com/aws/karpenter-provider-aws/blob/v1.16.0/website/content/en/docs/getting-started/getting-started-with-karpenter/cloudformation.yaml)에 없고, 여러 정책으로 나뉘어 있다 [근거] (2027-01-01 덧붙임)
+
 ```bash
 # 환경 변수 설정
 export CLUSTER_NAME="my-cluster"

@@ -164,6 +164,54 @@ EOF
 
 출처: istio.io [Envoy Access Logs](https://istio.io/latest/docs/tasks/observability/logs/access-log/), [Configure tracing using MeshConfig and Pod annotations](https://istio.io/latest/docs/tasks/observability/distributed-tracing/mesh-and-proxy-config/) [근거]
 
+**추적도 Telemetry API 로 설정하기** (2027-01-01 덧붙임)
+
+공식 문서는 추적 설정도 Telemetry API 로 옮기라고 권하고, 위 방법 1 의 `defaultConfig.tracing` 은 옛(legacy) 옵션이라고 부른다 [근거]. 순서는 둘이다. 먼저 추적을 받을 곳(extension provider)을 메시 설정에 등록하고, 그다음 `Telemetry` 리소스로 켠다. 아래는 3절의 Jaeger 애드온이 1.32 판일 때 기준이다. 받는 쪽 Service 에 4317 포트가 있는지 먼저 본다(`kubectl get svc jaeger-collector -n istio-system`).
+
+```yaml
+# tracing-values.yaml: Helm 의 istiod 차트에 줄 값
+meshConfig:
+  enableTracing: true
+  defaultConfig:
+    tracing: {}          # 옛 추적 옵션은 쓰지 않는다. 함께 주는 값 파일에 tracing.sampling 이 있으면 {} 로는 안 지워지니 그 줄을 직접 지운다
+  extensionProviders:    # 목록은 합쳐지지 않고 통째로 바뀐다. 이미 쓰던 provider 가 있으면 같이 적는다
+    - name: jaeger
+      opentelemetry:
+        service: jaeger-collector.istio-system.svc.cluster.local
+        port: 4317
+```
+
+```bash
+# Helm 으로 설치한 경우: 설치할 때 쓴 값 파일을 함께 준다. 빠뜨리면 그 설정이 기본값으로 돌아갈 수 있다
+# --version 을 빼면 istiod 가 최신 판으로 올라갈 수 있다. 지금 판은 helm list -n istio-system 으로 본다
+helm upgrade istiod istio/istiod -n istio-system --version <지금 판> \
+  -f <설치할 때 쓴 값 파일> -f tracing-values.yaml
+```
+
+istioctl 로 설치했다면 같은 `meshConfig` 를 `IstioOperator` 파일의 `spec` 아래에 넣고, 설치할 때 쓴 옵션과 함께 `istioctl install -f <파일>` 로 적용한다. 그다음은 두 경우가 같다.
+
+```yaml
+# 메시 전체 기본값은 루트 네임스페이스(보통 istio-system)에 하나만 둘 수 있다.
+# 위 방법 2 를 이미 적용했다면 따로 만들지 말고 이렇게 한 리소스에 합친다
+apiVersion: telemetry.istio.io/v1
+kind: Telemetry
+metadata:
+  name: mesh-default
+  namespace: istio-system
+spec:
+  accessLogging:
+    - providers:
+        - name: envoy
+  tracing:
+    - providers:
+        - name: jaeger
+      randomSamplingPercentage: 100.0   # 개발용. 적지 않으면 기본 1%
+```
+
+액세스 로그만 켤 때도 Helm 설치라면 `istioctl install` 대신 방법 2 를 쓰거나, 위 값 파일의 `meshConfig` 에 `accessLogFile: /dev/stdout` 을 더해 `helm upgrade` 한다. 값 파일은 istiod 차트 1.32.2 를 `helm template` 으로 그려 `mesh` 에 들어가는 것까지 확인했고, 클러스터에서 돌려 보지는 않았다.
+
+출처: istio.io [Trace sampling](https://istio.io/latest/docs/tasks/observability/distributed-tracing/sampling/), [Configure tracing with Telemetry API](https://istio.io/latest/docs/tasks/observability/distributed-tracing/telemetry-api/), [Jaeger](https://istio.io/latest/docs/tasks/observability/distributed-tracing/jaeger/), [Telemetry API](https://istio.io/latest/docs/tasks/observability/telemetry/), [Upgrade with Helm](https://istio.io/latest/docs/setup/upgrade/helm/), Jaeger 애드온 [`jaeger.yaml`](https://github.com/istio/istio/blob/release-1.32/samples/addons/jaeger.yaml) [근거] (2027-01-01 확인)
+
 ```bash
 # Envoy 액세스 로그 확인
 kubectl logs <pod-name> -c istio-proxy | head -20

@@ -164,12 +164,18 @@ class PredictRequest(BaseModel):
     text: str
 
 @serve.deployment(
-    num_replicas=2,
+    # ~~num_replicas=2~~ → 지움. 숫자로 적은 num_replicas 와 autoscaling_config 를 데코레이터에 같이 쓰면
+    #   ValueError 로 멈춘다 (2027-01-01 정정, Ray 2.61.0 에서 실측, serve/api.py)
     ray_actor_options={"num_cpus": 2},
+    # target_ongoing_requests 보다 크게 적는다. 안 적으면 기본값 5 라서, target 이 10 이면
+    #   「Autoscaling will never happen」 경고가 나온다 (2027-01-01 덧붙임, Ray 2.61.0 에서 실측)
+    max_ongoing_requests=13,
     autoscaling_config={
         "min_replicas": 1,
         "max_replicas": 8,
-        "target_num_ongoing_requests_per_replica": 10,   # ~~target_num_ongoing_requests_per_replica~~ → "target_ongoing_requests" (2026-10-30 확인, ray-2.59.0 serve/config.py)
+        # ~~target_num_ongoing_requests_per_replica~~ → 옛 이름은 오류 없이 무시되고 기본값 2 로 돈다
+        #   (2027-01-01 정정, Ray 2.61.0 에서 실측, serve/config.py)
+        "target_ongoing_requests": 10,
     }
 )
 @serve.ingress(app)
@@ -189,6 +195,8 @@ class MyModel:
 
 deployment = MyModel.bind()
 ```
+
+출처: Ray 2.61.0 소스 [`serve/api.py`](https://github.com/ray-project/ray/blob/ray-2.61.0/python/ray/serve/api.py), [`serve/config.py`](https://github.com/ray-project/ray/blob/ray-2.61.0/python/ray/serve/config.py) [근거] (2027-01-01 확인. 데코레이터 설정만 실행해 봤고, 모델을 올려 서빙해 보지는 않았다)
 
 ---
 
@@ -279,7 +287,7 @@ spec:
 ```yaml
         deployments:
           - name: MyModel
-            num_replicas: 2
+            # ~~num_replicas: 2~~ → 숫자로 적은 num_replicas 는 설정 YAML 에서도 autoscaling_config 와 같이 못 쓴다 (2027-01-01 정정, Ray 2.61.0 에서 실측)
             max_ongoing_requests: 100
             autoscaling_config:
               min_replicas: 1
